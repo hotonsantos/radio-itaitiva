@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: admin-v1 -->
+<!-- build: admin-v2 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -158,7 +158,9 @@
   .gate .logo-chip{margin-bottom:20px}
   .gate h2{color:var(--navy);margin-bottom:6px}
   .gate p{color:var(--txt-dim);font-size:14px;margin-bottom:18px}
-  .gate .err{color:#c0392b;font-size:13px;margin-top:8px;display:none}
+  .err{color:#c0392b;font-size:13px;margin-top:8px;display:none}
+  .err.show{display:block}
+  select.field{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%236E7689'><path d='M7 10l5 5 5-5z'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
 
   @media(max-width:860px){.hero,.grid,.two{grid-template-columns:1fr}nav a:not(.admin-link){display:none}.now{flex-direction:column;text-align:center}.status{display:none}}
 </style>
@@ -233,18 +235,21 @@
     <div id="gate" class="gate">
       <span class="logo-chip"><img src="logo.png" alt="Rádio Itaitiva"></span>
       <h2>Painel do administrador</h2>
-      <p>Digite a senha para gerenciar a rádio.</p>
-      <input class="field" id="gatePass" type="password" placeholder="Senha" autocomplete="off">
+      <p>Entre com seu usuário e senha.</p>
+      <input class="field" id="gateUser" placeholder="Usuário" autocomplete="username">
+      <input class="field" id="gatePass" type="password" placeholder="Senha" autocomplete="current-password">
       <button class="btn" id="gateBtn">Entrar</button>
-      <div class="err" id="gateErr">Senha incorreta.</div>
-      <p class="small" style="margin-top:16px">Senha padrão: <b>itaitiva2026</b> — troque em <code>ADMIN_PASS</code> no código.</p>
+      <div class="err" id="gateErr">Usuário ou senha incorretos.</div>
     </div>
 
     <!-- Conteúdo do admin -->
     <div id="adminBody" class="hidden">
       <div class="admin-head">
         <h1>⚙ Administração — Rádio Itaitiva</h1>
-        <a class="btn ghost" href="#" style="width:auto;padding:10px 18px;text-decoration:none">← Voltar ao site</a>
+        <div style="display:flex;gap:10px">
+          <a class="btn ghost" href="#" style="width:auto;padding:10px 18px;text-decoration:none">← Voltar ao site</a>
+          <button class="btn ghost" id="logoutBtn" style="width:auto;padding:10px 18px">Sair</button>
+        </div>
       </div>
       <div class="note">
         <b>Como funciona:</b> aqui você <b>planeja e configura</b> a rádio. O áudio que toca 24h para todos os ouvintes
@@ -259,6 +264,7 @@
         <div class="tab" data-p="prog">🗓 Programação</div>
         <div class="tab" data-p="radio">📡 Rádio & Stream</div>
         <div class="tab" data-p="social">🔗 Redes</div>
+        <div class="tab" data-p="users">👤 Usuários</div>
       </div>
 
       <!-- AUTODJ -->
@@ -343,6 +349,37 @@
         </div>
       </div>
 
+      <!-- USERS -->
+      <div class="panel" data-panel="users">
+        <div class="card">
+          <h2 class="sec">Trocar minha senha</h2>
+          <span class="lbl">Senha atual</span>
+          <input class="field" id="cpCur" type="password" autocomplete="current-password">
+          <div class="two">
+            <div><span class="lbl">Nova senha</span><input class="field" id="cpNew" type="password" autocomplete="new-password"></div>
+            <div><span class="lbl">Confirmar nova senha</span><input class="field" id="cpConf" type="password" autocomplete="new-password"></div>
+          </div>
+          <button class="btn" id="cpBtn" style="width:auto;margin-top:12px;padding:12px 24px">Trocar senha</button>
+          <div class="msg-ok" id="cpOk">✓ Senha alterada!</div>
+          <div class="err" id="cpErr"></div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <h2 class="sec">Usuários com acesso ao painel</h2>
+          <p class="small">Quem pode entrar e administrar a rádio.</p>
+          <div id="userList" style="margin-top:12px"></div>
+          <div class="addrow" style="flex-wrap:wrap">
+            <input class="field" id="newUserName" placeholder="Nome de usuário" autocomplete="off">
+            <input class="field" id="newUserPass" type="password" placeholder="Senha" autocomplete="new-password">
+            <select class="field" id="newUserRole" style="max-width:180px">
+              <option>Administrador</option><option>Editor</option>
+            </select>
+            <button class="btn" id="addUser">+ Adicionar</button>
+          </div>
+          <div class="err" id="userErr"></div>
+        </div>
+      </div>
+
       <div class="savebar">
         <button class="btn" id="saveBtn">💾 Salvar tudo</button>
         <button class="btn ghost" id="resetBtn" style="width:auto;padding:12px 20px">Restaurar padrão</button>
@@ -363,8 +400,24 @@
 </div>
 
 <script>
-const ADMIN_PASS = "itaitiva2026";   // <-- troque aqui a senha do painel
 const LS_KEY = "itaitiva_v1";
+const AUTH_KEY = "itaitiva_auth";
+const SEED_USER = "admin", SEED_PASS = "itaitiva2026";   // 1º acesso; troque no painel
+
+/* ---------- Autenticação (login/usuários) ---------- */
+async function sha(s){ const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+function loadAuth(){ try{ const r=localStorage.getItem(AUTH_KEY); if(r) return JSON.parse(r); }catch(e){} return null; }
+function saveAuth(){ try{ localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)); }catch(e){} }
+let AUTH = loadAuth();
+async function ensureAuth(){
+  if(!AUTH || !AUTH.users || !AUTH.users.length){
+    AUTH={ users:[{ u:SEED_USER, h:await sha(SEED_PASS), role:"Administrador" }] }; saveAuth();
+  }
+}
+function currentUser(){ return sessionStorage.getItem('itaitiva_admin')||''; }
+function showErr(id,msg){ const e=document.getElementById(id); e.textContent=msg; e.style.display='block'; }
+function hideErr(id){ const e=document.getElementById(id); if(e){e.style.display='none';} }
 
 /* ---------- Estado padrão ---------- */
 const DEFAULT_STATE = {
@@ -533,20 +586,57 @@ function route(){
   document.getElementById('publicView').classList.toggle('hidden',admin);
   document.getElementById('adminView').classList.toggle('hidden',!admin);
   document.getElementById('sticky').classList.toggle('hidden',admin);
-  if(admin){ const unlocked=sessionStorage.getItem('itaitiva_admin')==='1';
+  if(admin){ const unlocked=!!currentUser();
     document.getElementById('gate').classList.toggle('hidden',unlocked);
     document.getElementById('adminBody').classList.toggle('hidden',!unlocked);
-    if(unlocked) renderAdmin(); else document.getElementById('gatePass').focus();
+    if(unlocked){ renderAdmin(); renderUsers(); } else document.getElementById('gateUser').focus();
   }
 }
 window.addEventListener('hashchange',route);
 
 /* ---------- Eventos admin ---------- */
-document.getElementById('gateBtn').onclick=()=>{
-  if(document.getElementById('gatePass').value===ADMIN_PASS){ sessionStorage.setItem('itaitiva_admin','1'); route(); }
-  else document.getElementById('gateErr').style.display='block';
+async function doLogin(){
+  await ensureAuth();
+  const u=val('gateUser'), p=document.getElementById('gatePass').value;
+  const user=AUTH.users.find(x=>x.u.toLowerCase()===u.toLowerCase());
+  if(user && user.h===await sha(p)){
+    sessionStorage.setItem('itaitiva_admin', user.u);
+    hideErr('gateErr'); document.getElementById('gatePass').value=''; route();
+  } else { document.getElementById('gateErr').style.display='block'; }
+}
+document.getElementById('gateBtn').onclick=doLogin;
+['gateUser','gatePass'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); }));
+document.getElementById('logoutBtn').onclick=()=>{ sessionStorage.removeItem('itaitiva_admin'); location.hash='#'; };
+
+/* trocar senha */
+document.getElementById('cpBtn').onclick=async ()=>{
+  hideErr('cpErr'); document.getElementById('cpOk').style.display='none';
+  const user=AUTH.users.find(x=>x.u===currentUser());
+  const cur=document.getElementById('cpCur').value, nw=document.getElementById('cpNew').value, cf=document.getElementById('cpConf').value;
+  if(!user || user.h!==await sha(cur)) return showErr('cpErr','Senha atual incorreta.');
+  if(nw.length<4) return showErr('cpErr','A nova senha precisa de ao menos 4 caracteres.');
+  if(nw!==cf) return showErr('cpErr','A confirmação não confere.');
+  user.h=await sha(nw); saveAuth();
+  document.getElementById('cpCur').value=document.getElementById('cpNew').value=document.getElementById('cpConf').value='';
+  document.getElementById('cpOk').style.display='block'; setTimeout(()=>document.getElementById('cpOk').style.display='none',3000);
 };
-document.getElementById('gatePass').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('gateBtn').click(); });
+/* adicionar usuário */
+document.getElementById('addUser').onclick=async ()=>{
+  hideErr('userErr');
+  const u=val('newUserName'), p=document.getElementById('newUserPass').value, role=document.getElementById('newUserRole').value;
+  if(!u||!p) return showErr('userErr','Preencha usuário e senha.');
+  if(AUTH.users.some(x=>x.u.toLowerCase()===u.toLowerCase())) return showErr('userErr','Já existe um usuário com esse nome.');
+  AUTH.users.push({u, h:await sha(p), role}); saveAuth();
+  document.getElementById('newUserName').value=''; document.getElementById('newUserPass').value='';
+  renderUsers();
+};
+function renderUsers(){
+  const me=currentUser(); const el=document.getElementById('userList'); if(!el) return; el.innerHTML='';
+  AUTH.users.forEach((us,i)=>{ el.insertAdjacentHTML('beforeend',
+    `<div class="listcard"><div class="num">👤</div>
+      <div class="body"><div class="tt">${esc(us.u)} ${us.u===me?'<span class="small" style="color:var(--green-d)">(você)</span>':''}</div><div class="ss">${esc(us.role||'Administrador')}</div></div>
+      <button class="iconbtn del" data-deluser="${i}" title="Remover" ${AUTH.users.length<=1?'disabled style="opacity:.35;cursor:not-allowed"':''}>✕</button></div>`); });
+}
 
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
@@ -564,6 +654,7 @@ document.getElementById('adminBody').addEventListener('click',e=>{
   if(d.delad!==undefined){ STATE.ads.items.splice(+d.delad,1); renderAdmin(); }
   if(d.delprog!==undefined){ STATE.schedule.splice(+d.delprog,1); renderAdmin(); }
   if(d.live!==undefined){ const i=+d.live; STATE.schedule.forEach((s,j)=>s.live=(j===i?!s.live:false)); renderAdmin(); }
+  if(d.deluser!==undefined){ if(AUTH.users.length>1){ AUTH.users.splice(+d.deluser,1); saveAuth(); renderUsers(); } }
 });
 document.getElementById('addTrack').onclick=()=>{ const t=val('newTrackT'),a=val('newTrackA');
   if(!t)return; STATE.autodj.tracks.push({t, a:a||'—'}); clear('newTrackT','newTrackA'); renderAdmin(); };
@@ -596,6 +687,7 @@ document.getElementById('reqForm').onsubmit=e=>{ e.preventDefault();
   setTimeout(()=>document.getElementById('reqOk').style.display='none',4000); };
 
 /* ---------- Boot ---------- */
+ensureAuth();
 renderPublic();
 advance(true);
 histTimer=setInterval(()=>advance(false),16000);
