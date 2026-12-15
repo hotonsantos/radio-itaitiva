@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: admin-v2 -->
+<!-- build: cloud-v1 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -153,6 +153,29 @@
   .saved-flash{color:var(--green-d);font-weight:700;font-size:14px;opacity:0;transition:.3s}
   .saved-flash.show{opacity:1}
   .small{font-size:12px;color:var(--txt-dim)}
+  body:not(.cloud) .cloud-only{display:none!important}
+  body.cloud .demo-only{display:none!important}
+  .cloudbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--green-d);background:var(--lime-soft);border:1px solid var(--green);padding:4px 10px;border-radius:20px;margin-left:10px}
+  input[type=file].field{padding:9px 12px;cursor:pointer}
+  input[type=file].field::-webkit-file-upload-button{background:var(--navy);color:#fff;border:none;border-radius:8px;padding:7px 12px;margin-right:10px;cursor:pointer;font-weight:600}
+  /* banner de destaque */
+  .banner-top{margin-bottom:20px}
+  .banner-top a{display:block;border-radius:var(--radius);overflow:hidden;box-shadow:0 18px 40px -26px rgba(23,24,62,.3)}
+  .banner-top img{display:block;width:100%;height:auto}
+  /* patrocinadores */
+  .sponsors{margin-top:30px;padding:22px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);text-align:center}
+  .sponsors .lbl2{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--txt-dim);text-transform:uppercase;margin-bottom:16px}
+  .sponsors .logos{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;align-items:center}
+  .sponsors .logos img{height:52px;width:auto;object-fit:contain;opacity:.95;transition:.2s}
+  .sponsors .logos a:hover img{opacity:1;transform:scale(1.06)}
+  /* eventos */
+  .ev{padding:13px 0;border-bottom:1px solid var(--line)}
+  .ev:last-child{border-bottom:none}
+  .ev .t{font-weight:700;color:var(--navy);font-size:15px}
+  .ev .meta{font-size:12.5px;color:var(--green-d);font-weight:600;margin-top:2px}
+  .ev .ds{font-size:13px;color:var(--txt-dim);margin-top:4px;line-height:1.5}
+  .bthumb{width:64px;height:42px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:var(--lime-soft)}
+  .slot-tag{font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 7px;border-radius:20px;background:var(--lime-soft);color:var(--green-d)}
 
   .gate{max-width:380px;margin:60px auto;text-align:center}
   .gate .logo-chip{margin-bottom:20px}
@@ -181,6 +204,7 @@
 
   <!-- ================= VISÃO PÚBLICA ================= -->
   <div id="publicView">
+    <div id="bannerTop" class="banner-top"></div>
     <section class="hero" id="tocando">
       <div class="card">
         <div class="now">
@@ -221,10 +245,20 @@
       <div class="card" id="programacao"><h2 class="sec">Grade de programação</h2><div class="sched" id="schedule"></div></div>
     </section>
 
+    <section id="eventsSec" class="card hidden" style="margin-top:20px">
+      <h2 class="sec">📅 Eventos</h2>
+      <div id="eventsList"></div>
+    </section>
+
+    <div id="sponsors" class="sponsors hidden">
+      <div class="lbl2">Publicidade • Patrocinadores</div>
+      <div class="logos" id="sponsorsList"></div>
+    </div>
+
     <footer>
       <div class="socials" id="socials"></div>
       <span id="footName">Rádio Itaitiva</span> © 2026 — feito com 🍋 e hospedado no Cloudflare Pages.<br>
-      <span style="font-size:12px;opacity:.75">Painel do administrador em <a href="#admin">/#admin</a>. O áudio 24h vem do seu AzuraCast.</span>
+      <span style="font-size:12px;opacity:.75">Painel do administrador em <a href="#admin">/#admin</a>.</span>
     </footer>
   </div>
 
@@ -251,17 +285,22 @@
           <button class="btn ghost" id="logoutBtn" style="width:auto;padding:10px 18px">Sair</button>
         </div>
       </div>
-      <div class="note">
-        <b>Como funciona:</b> aqui você <b>planeja e configura</b> a rádio. O áudio que toca 24h para todos os ouvintes
-        vem do seu <b>AzuraCast</b> (onde você faz upload das músicas e das propagandas). Preencha o endereço do stream
-        na aba <b>Rádio & Stream</b> e o site passa a mostrar automaticamente o que o AzuraCast estiver tocando.
-        A sequência e as propagandas abaixo controlam a <b>pré-visualização</b> do site e servem de roteiro para montar as playlists no AzuraCast.
+      <div class="note cloud-only">
+        <b>Como funciona:</b> faça <b>upload das músicas e das propagandas</b> abaixo — ficam guardadas na nuvem (Cloudflare)
+        e tocam <b>24h sozinhas</b>, sem depender do seu PC. Monte a <b>sequência</b>, defina a cada quantas músicas entra
+        uma <b>propaganda</b>, cadastre <b>banners de clientes</b> e <b>eventos</b> — tudo aparece na tela principal assim que você salva. 🍋
+      </div>
+      <div class="note demo-only">
+        <b>Modo demonstração:</b> este painel está salvando no seu navegador. Publique na Cloudflare (R2 + D1) para o
+        upload de áudios, os banners e os eventos funcionarem de verdade e tocarem 24h na nuvem.
       </div>
 
       <div class="tabs">
         <div class="tab active" data-p="autodj">🎵 AutoDJ</div>
         <div class="tab" data-p="ads">📢 Propagandas</div>
         <div class="tab" data-p="prog">🗓 Programação</div>
+        <div class="tab cloud-only" data-p="banners">🖼 Banners</div>
+        <div class="tab cloud-only" data-p="events">📅 Eventos</div>
         <div class="tab" data-p="radio">📡 Rádio & Stream</div>
         <div class="tab" data-p="social">🔗 Redes</div>
         <div class="tab" data-p="users">👤 Usuários</div>
@@ -280,10 +319,19 @@
             </div>
           </div>
           <div id="trackList"></div>
-          <div class="addrow">
+          <div class="addrow demo-only">
             <input class="field" id="newTrackT" placeholder="Título da música">
             <input class="field" id="newTrackA" placeholder="Artista">
             <button class="btn" id="addTrack">+ Adicionar</button>
+          </div>
+          <div class="cloud-only">
+            <span class="lbl">Enviar arquivo de música (MP3)</span>
+            <div class="addrow" style="flex-wrap:wrap">
+              <input class="field" id="upTrackFile" type="file" accept="audio/*">
+              <input class="field" id="upTrackArtist" placeholder="Artista (opcional)">
+              <button class="btn" id="upTrack">⬆ Enviar música</button>
+            </div>
+            <div class="small" id="upTrackMsg"></div>
           </div>
         </div>
       </div>
@@ -299,9 +347,18 @@
             <span class="small">músicas (0 = desligado)</span>
           </div>
           <div id="adList" style="margin-top:16px"></div>
-          <div class="addrow">
+          <div class="addrow demo-only">
             <input class="field" id="newAd" placeholder="Ex.: Supermercado Taiti — 20% off neste fim de semana">
             <button class="btn" id="addAd">+ Adicionar</button>
+          </div>
+          <div class="cloud-only">
+            <span class="lbl">Enviar áudio da propaganda (MP3)</span>
+            <div class="addrow" style="flex-wrap:wrap">
+              <input class="field" id="upAdFile" type="file" accept="audio/*">
+              <input class="field" id="upAdTitle" placeholder="Nome da propaganda (opcional)">
+              <button class="btn" id="upAd">⬆ Enviar propaganda</button>
+            </div>
+            <div class="small" id="upAdMsg"></div>
           </div>
         </div>
       </div>
@@ -335,7 +392,8 @@
           <input class="field" id="rApi" placeholder="https://suaradio.com/api/nowplaying/itaitiva">
           <span class="lbl">Qualidade exibida</span>
           <input class="field" id="rBitrate" placeholder="128 kbps" style="max-width:200px">
-          <p class="small" style="margin-top:10px">💡 Enquanto a URL do stream estiver vazia, o site roda em <b>modo demonstração</b> (áudio gerado no navegador).</p>
+          <p class="small demo-only" style="margin-top:10px">💡 Enquanto a URL do stream estiver vazia, o site roda em <b>modo demonstração</b> (áudio gerado no navegador).</p>
+          <p class="small cloud-only" style="margin-top:10px">💡 No modo nuvem você <b>não precisa</b> preencher stream — os áudios tocam direto do servidor (R2). Estes campos só servem se um dia quiser apontar para um Icecast/AzuraCast externo.</p>
         </div>
       </div>
 
@@ -346,6 +404,44 @@
           <span class="lbl">Instagram</span><input class="field" id="sInsta" placeholder="https://instagram.com/...">
           <span class="lbl">WhatsApp</span><input class="field" id="sZap" placeholder="https://wa.me/55...">
           <span class="lbl">YouTube</span><input class="field" id="sYt" placeholder="https://youtube.com/@...">
+        </div>
+      </div>
+
+      <!-- BANNERS -->
+      <div class="panel cloud-only" data-panel="banners">
+        <div class="card">
+          <h2 class="sec">Banners / propaganda de clientes (com imagem)</h2>
+          <p class="small">Suba a imagem do anunciante. <b>Destaque</b> = banner grande no topo da home. <b>Patrocinador</b> = logo na faixa de publicidade. O link abre o site do cliente ao clicar.</p>
+          <div id="bannerList" style="margin:14px 0"></div>
+          <span class="lbl">Nova imagem (JPG/PNG/WebP)</span>
+          <div class="addrow" style="flex-wrap:wrap">
+            <input class="field" id="upBannerFile" type="file" accept="image/*">
+            <input class="field" id="upBannerTitle" placeholder="Nome do cliente">
+            <input class="field" id="upBannerLink" placeholder="Link (https://...) opcional">
+            <select class="field" id="upBannerSlot" style="max-width:170px">
+              <option value="destaque">Destaque (topo)</option>
+              <option value="patrocinador">Patrocinador (logo)</option>
+            </select>
+            <button class="btn" id="upBanner">⬆ Enviar banner</button>
+          </div>
+          <div class="small" id="upBannerMsg"></div>
+        </div>
+      </div>
+
+      <!-- EVENTS -->
+      <div class="panel cloud-only" data-panel="events">
+        <div class="card">
+          <h2 class="sec">Eventos</h2>
+          <p class="small">Aparecem na seção "Eventos" da tela principal.</p>
+          <div id="eventAdminList" style="margin:14px 0"></div>
+          <div class="two">
+            <div><span class="lbl">Título do evento</span><input class="field" id="evTitle" placeholder="Ex.: Show da Virada"></div>
+            <div><span class="lbl">Data / horário</span><input class="field" id="evWhen" placeholder="Ex.: 31/12 às 22h"></div>
+          </div>
+          <span class="lbl">Local</span><input class="field" id="evPlace" placeholder="Ex.: Praça Central">
+          <span class="lbl">Descrição</span><input class="field" id="evDescr" placeholder="Detalhes do evento">
+          <button class="btn" id="addEvent" style="width:auto;margin-top:12px;padding:12px 24px">+ Adicionar evento</button>
+          <div class="small" id="evMsg"></div>
         </div>
       </div>
 
@@ -385,10 +481,13 @@
         <button class="btn ghost" id="resetBtn" style="width:auto;padding:12px 20px">Restaurar padrão</button>
         <span class="saved-flash" id="savedFlash">✓ Salvo!</span>
       </div>
-      <p class="small" style="margin-top:10px">As configurações ficam salvas neste navegador. Para que cheguem a todos os ouvintes de verdade, elas viram playlists e regras no AzuraCast (te passo o passo a passo).</p>
+      <p class="small cloud-only" style="margin-top:10px">💾 Uploads e remoções já salvam na nuvem na hora. Use <b>Salvar tudo</b> para gravar a programação, a regra de propaganda, os dados da rádio e as redes.</p>
+      <p class="small demo-only" style="margin-top:10px">As configurações ficam salvas neste navegador (modo demonstração).</p>
     </div>
   </div>
 </div>
+
+<audio id="player" preload="none" crossorigin="anonymous"></audio>
 
 <!-- STICKY -->
 <div class="sticky" id="sticky">
@@ -418,6 +517,90 @@ async function ensureAuth(){
 function currentUser(){ return sessionStorage.getItem('itaitiva_admin')||''; }
 function showErr(id,msg){ const e=document.getElementById(id); e.textContent=msg; e.style.display='block'; }
 function hideErr(id){ const e=document.getElementById(id); if(e){e.style.display='none';} }
+
+/* ========================= MODO NUVEM (Cloudflare) ========================= */
+let CLOUD=false, TK=sessionStorage.getItem('itaitiva_token')||'', usersCache=[], BANNERS=[], EVENTS=[];
+const jhead=()=>({'content-type':'application/json','Authorization':'Bearer '+TK});
+const API={
+  state:()=>fetch('/api/state').then(r=>r.json()),
+  now:()=>fetch('/api/nowplaying').then(r=>r.json()),
+  login:(u,p)=>fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({u,p})}).then(async r=>({ok:r.ok,data:await r.json().catch(()=>({}))})),
+  get:(path)=>fetch(path,{headers:{'Authorization':'Bearer '+TK}}).then(r=>r.json()),
+  post:(path,body)=>fetch(path,{method:'POST',headers:jhead(),body:JSON.stringify(body||{})}).then(async r=>({ok:r.ok,data:await r.json().catch(()=>({}))})),
+  del:(path)=>fetch(path,{method:'DELETE',headers:{'Authorization':'Bearer '+TK}}).then(async r=>({ok:r.ok,data:await r.json().catch(()=>({}))})),
+  uploadTo:(url,fd)=>fetch(url,{method:'POST',headers:{'Authorization':'Bearer '+TK},body:fd}).then(async r=>({ok:r.ok,data:await r.json().catch(()=>({}))})),
+};
+function hydrate(st){
+  STATE.radio = st.radio || STATE.radio;
+  STATE.autodj.mode = (st.autodj&&st.autodj.mode) || 'sequencial';
+  STATE.ads.everySongs = (st.ads&&st.ads.everySongs!=null) ? st.ads.everySongs : 3;
+  STATE.schedule = st.schedule || [];
+  STATE.social = st.social || {instagram:'',whatsapp:'',youtube:''};
+  STATE.autodj.tracks = ((st.tracks&&st.tracks.music)||[]).map(t=>({id:t.id,t:t.title,a:t.artist,duration:t.duration}));
+  STATE.ads.items = ((st.tracks&&st.tracks.ads)||[]).map(t=>({id:t.id,label:t.title,duration:t.duration}));
+  BANNERS = st.banners||[]; EVENTS = st.events||[];
+}
+async function reloadState(){ try{ const st=await API.state(); hydrate(st); renderPublic(); renderBanners(); renderEvents();
+  if(location.hash==='#admin' && currentUser()){ renderAdmin(); renderBannerAdmin(); renderEventAdmin(); } }catch(e){} }
+async function loadUsers(){ try{ const r=await API.get('/api/users'); usersCache=r.users||[]; renderUsers(); }catch(e){} }
+function saveOrder(){ API.post('/api/reorder',{ids:STATE.autodj.tracks.map(t=>t.id)}); }
+function saveSettings(){ return API.post('/api/settings',{radio:STATE.radio,autodj:{mode:STATE.autodj.mode},ads:{everySongs:STATE.ads.everySongs},schedule:STATE.schedule,social:STATE.social}); }
+
+/* ---- render público (banners + eventos) ---- */
+function renderBanners(){
+  const top=document.getElementById('bannerTop');
+  const dest=BANNERS.filter(b=>b.slot==='destaque');
+  top.innerHTML=dest.map(b=>`<a ${b.link?`href="${esc(b.link)}" target="_blank" rel="noopener"`:''}><img src="/img/${esc(b.id)}" alt="${esc(b.title||'anúncio')}"></a>`).join('');
+  const spons=BANNERS.filter(b=>b.slot==='patrocinador');
+  const box=document.getElementById('sponsors'), list=document.getElementById('sponsorsList');
+  if(spons.length){ box.classList.remove('hidden'); list.innerHTML=spons.map(b=>`${b.link?`<a href="${esc(b.link)}" target="_blank" rel="noopener">`:''}<img src="/img/${esc(b.id)}" alt="${esc(b.title||'')}">${b.link?'</a>':''}`).join(''); }
+  else box.classList.add('hidden');
+}
+function renderEvents(){
+  const sec=document.getElementById('eventsSec'), el=document.getElementById('eventsList');
+  if(EVENTS.length){ sec.classList.remove('hidden');
+    el.innerHTML=EVENTS.map(e=>`<div class="ev"><div class="t">${esc(e.title)}</div>${(e.whentxt||e.place)?`<div class="meta">${esc(e.whentxt)}${(e.whentxt&&e.place)?' • ':''}${esc(e.place)}</div>`:''}${e.descr?`<div class="ds">${esc(e.descr)}</div>`:''}</div>`).join(''); }
+  else sec.classList.add('hidden');
+}
+/* ---- render admin (banners + eventos) ---- */
+function renderBannerAdmin(){ const el=document.getElementById('bannerList'); if(!el) return;
+  el.innerHTML=BANNERS.map(b=>`<div class="listcard"><img class="bthumb" src="/img/${esc(b.id)}" alt="">
+    <div class="body"><div class="tt">${esc(b.title||'(sem nome)')}</div><div class="ss"><span class="slot-tag">${b.slot==='destaque'?'DESTAQUE':'PATROCINADOR'}</span> ${esc(b.link||'')}</div></div>
+    <button class="iconbtn del" data-delbanner="${esc(b.id)}" title="Remover">✕</button></div>`).join('') || '<p class="small">Nenhum banner ainda.</p>';
+}
+function renderEventAdmin(){ const el=document.getElementById('eventAdminList'); if(!el) return;
+  el.innerHTML=EVENTS.map(e=>`<div class="listcard"><div class="num">📅</div>
+    <div class="body"><div class="tt">${esc(e.title)}</div><div class="ss">${esc(e.whentxt)} ${esc(e.place)}</div></div>
+    <button class="iconbtn del" data-delevent="${esc(e.id)}" title="Remover">✕</button></div>`).join('') || '<p class="small">Nenhum evento ainda.</p>';
+}
+function getDuration(file){ return new Promise((res)=>{ try{ const a=new Audio(); a.preload='metadata';
+  a.onloadedmetadata=()=>{ res(a.duration||0); try{URL.revokeObjectURL(a.src);}catch(e){} }; a.onerror=()=>res(0); a.src=URL.createObjectURL(file);
+}catch(e){ res(0); } }); }
+
+/* ---- player sincronizado (nuvem) ---- */
+let player, mediaConnected=false, lastTrackId=null, cloudPollTimer=null;
+function connectMedia(){ if(mediaConnected) return; player=document.getElementById('player');
+  try{ const src=audioCtx.createMediaElementSource(player); src.connect(master); mediaConnected=true; }catch(e){} }
+function setNowUI(item){ nowAd=item.ad;
+  document.getElementById('npTitle').textContent=item.t;
+  document.getElementById('npArtist').textContent=item.a;
+  document.getElementById('npTitle2').textContent=item.t;
+  document.getElementById('npArtist2').textContent=item.a+(item.ad?'':' • ao vivo');
+  const badge=document.getElementById('liveBadge'), ltxt=document.getElementById('liveTxt');
+  if(item.ad){ badge.classList.add('ad'); ltxt.textContent="Intervalo"; } else { badge.classList.remove('ad'); ltxt.textContent="No ar"; }
+}
+async function cloudTick(startAudio){
+  let np; try{ np=await API.now(); }catch(e){ return; }
+  if(!np || np.empty){ setNowUI({t:'Sem músicas ainda',a:'Faça upload no painel Admin',ad:false}); return; }
+  setNowUI({t:np.title,a:np.artist,ad:np.kind==='ad'});
+  const changed = np.id!==lastTrackId;
+  if(changed){ lastTrackId=np.id; if(np.kind!=='ad'){ historyArr.unshift({t:np.title,a:np.artist}); historyArr=historyArr.slice(0,5); renderHistory(); } }
+  if(playing && player && (startAudio || changed)){
+    player.src='/audio/'+np.id;
+    player.onloadedmetadata=()=>{ try{ player.currentTime=np.offset||0; }catch(e){} player.play().catch(()=>{}); };
+    player.onended=()=>cloudTick(true);
+  }
+}
 
 /* ---------- Estado padrão ---------- */
 const DEFAULT_STATE = {
@@ -479,8 +662,9 @@ function stopSynth(){clearInterval(arpTimer);}
 function setVolume(v){ if(master)master.gain.value=(v/100)*0.9; }
 
 function play(){ ensureCtx(); audioCtx.resume(); playing=true; body.classList.remove('paused'); setIcons(true);
-  if(!STATE.stream.streamUrl) startSynth(); loop(); }
-function pause(){ playing=false; body.classList.add('paused'); setIcons(false); stopSynth(); }
+  if(CLOUD){ connectMedia(); cloudTick(true); } else { startSynth(); } loop(); }
+function pause(){ playing=false; body.classList.add('paused'); setIcons(false);
+  if(CLOUD){ if(player) player.pause(); } else { stopSynth(); } }
 function toggle(){ playing?pause():play(); }
 function setIcons(on){ const d=on?'M6 5h4v14H6zM14 5h4v14h-4z':'M8 5v14l11-7z';
   document.getElementById('playIcon').innerHTML='<path d="'+d+'"/>';
@@ -504,14 +688,7 @@ function pickNext(){
   songsSincleAd++; return {t:tk.t, a:tk.a, ad:false};
 }
 function advance(first){
-  const item=pickNext(); nowAd=item.ad;
-  document.getElementById('npTitle').textContent=item.t;
-  document.getElementById('npArtist').textContent=item.a;
-  document.getElementById('npTitle2').textContent=item.t;
-  document.getElementById('npArtist2').textContent=item.a+(item.ad?'':' • ao vivo');
-  const badge=document.getElementById('liveBadge'), ltxt=document.getElementById('liveTxt');
-  if(item.ad){ badge.classList.add('ad'); ltxt.textContent="Intervalo"; }
-  else { badge.classList.remove('ad'); ltxt.textContent="No ar"; }
+  const item=pickNext(); setNowUI(item);
   if(!item.ad){ historyArr.unshift(item); historyArr=historyArr.slice(0,5); renderHistory(); }
 }
 function renderHistory(){
@@ -589,15 +766,22 @@ function route(){
   if(admin){ const unlocked=!!currentUser();
     document.getElementById('gate').classList.toggle('hidden',unlocked);
     document.getElementById('adminBody').classList.toggle('hidden',!unlocked);
-    if(unlocked){ renderAdmin(); renderUsers(); } else document.getElementById('gateUser').focus();
+    if(unlocked){ renderAdmin(); renderUsers(); if(CLOUD){ renderBannerAdmin(); renderEventAdmin(); } } else document.getElementById('gateUser').focus();
   }
 }
 window.addEventListener('hashchange',route);
 
 /* ---------- Eventos admin ---------- */
 async function doLogin(){
-  await ensureAuth();
   const u=val('gateUser'), p=document.getElementById('gatePass').value;
+  if(CLOUD){
+    const {ok,data}=await API.login(u,p);
+    if(ok && data.token){ TK=data.token; sessionStorage.setItem('itaitiva_token',TK); sessionStorage.setItem('itaitiva_admin',data.user);
+      hideErr('gateErr'); document.getElementById('gatePass').value=''; await loadUsers(); route(); }
+    else document.getElementById('gateErr').style.display='block';
+    return;
+  }
+  await ensureAuth();
   const user=AUTH.users.find(x=>x.u.toLowerCase()===u.toLowerCase());
   if(user && user.h===await sha(p)){
     sessionStorage.setItem('itaitiva_admin', user.u);
@@ -606,17 +790,22 @@ async function doLogin(){
 }
 document.getElementById('gateBtn').onclick=doLogin;
 ['gateUser','gatePass'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); }));
-document.getElementById('logoutBtn').onclick=()=>{ sessionStorage.removeItem('itaitiva_admin'); location.hash='#'; };
+document.getElementById('logoutBtn').onclick=async ()=>{ if(CLOUD){ try{ await API.post('/api/logout',{}); }catch(e){} TK=''; sessionStorage.removeItem('itaitiva_token'); } sessionStorage.removeItem('itaitiva_admin'); location.hash='#'; };
 
 /* trocar senha */
 document.getElementById('cpBtn').onclick=async ()=>{
   hideErr('cpErr'); document.getElementById('cpOk').style.display='none';
-  const user=AUTH.users.find(x=>x.u===currentUser());
   const cur=document.getElementById('cpCur').value, nw=document.getElementById('cpNew').value, cf=document.getElementById('cpConf').value;
-  if(!user || user.h!==await sha(cur)) return showErr('cpErr','Senha atual incorreta.');
   if(nw.length<4) return showErr('cpErr','A nova senha precisa de ao menos 4 caracteres.');
   if(nw!==cf) return showErr('cpErr','A confirmação não confere.');
-  user.h=await sha(nw); saveAuth();
+  if(CLOUD){
+    const {ok,data}=await API.post('/api/password',{current:cur,next:nw});
+    if(!ok) return showErr('cpErr',data.error||'Erro ao trocar senha.');
+  } else {
+    const user=AUTH.users.find(x=>x.u===currentUser());
+    if(!user || user.h!==await sha(cur)) return showErr('cpErr','Senha atual incorreta.');
+    user.h=await sha(nw); saveAuth();
+  }
   document.getElementById('cpCur').value=document.getElementById('cpNew').value=document.getElementById('cpConf').value='';
   document.getElementById('cpOk').style.display='block'; setTimeout(()=>document.getElementById('cpOk').style.display='none',3000);
 };
@@ -625,6 +814,11 @@ document.getElementById('addUser').onclick=async ()=>{
   hideErr('userErr');
   const u=val('newUserName'), p=document.getElementById('newUserPass').value, role=document.getElementById('newUserRole').value;
   if(!u||!p) return showErr('userErr','Preencha usuário e senha.');
+  if(CLOUD){
+    const {ok,data}=await API.post('/api/users',{u,p,role});
+    if(!ok) return showErr('userErr',data.error||'Erro ao criar usuário.');
+    document.getElementById('newUserName').value=''; document.getElementById('newUserPass').value=''; await loadUsers(); return;
+  }
   if(AUTH.users.some(x=>x.u.toLowerCase()===u.toLowerCase())) return showErr('userErr','Já existe um usuário com esse nome.');
   AUTH.users.push({u, h:await sha(p), role}); saveAuth();
   document.getElementById('newUserName').value=''; document.getElementById('newUserPass').value='';
@@ -632,10 +826,12 @@ document.getElementById('addUser').onclick=async ()=>{
 };
 function renderUsers(){
   const me=currentUser(); const el=document.getElementById('userList'); if(!el) return; el.innerHTML='';
-  AUTH.users.forEach((us,i)=>{ el.insertAdjacentHTML('beforeend',
+  const list = CLOUD ? usersCache : ((AUTH&&AUTH.users)||[]);
+  list.forEach((us,i)=>{ const delId = CLOUD ? encodeURIComponent(us.u) : i;
+    el.insertAdjacentHTML('beforeend',
     `<div class="listcard"><div class="num">👤</div>
       <div class="body"><div class="tt">${esc(us.u)} ${us.u===me?'<span class="small" style="color:var(--green-d)">(você)</span>':''}</div><div class="ss">${esc(us.role||'Administrador')}</div></div>
-      <button class="iconbtn del" data-deluser="${i}" title="Remover" ${AUTH.users.length<=1?'disabled style="opacity:.35;cursor:not-allowed"':''}>✕</button></div>`); });
+      <button class="iconbtn del" data-deluser="${delId}" title="Remover" ${list.length<=1?'disabled style="opacity:.35;cursor:not-allowed"':''}>✕</button></div>`); });
 }
 
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
@@ -646,34 +842,67 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
 document.querySelectorAll('#djMode button').forEach(b=>b.onclick=()=>{ STATE.autodj.mode=b.dataset.m;
   document.querySelectorAll('#djMode button').forEach(x=>x.classList.toggle('on',x===b)); });
 
-document.getElementById('adminBody').addEventListener('click',e=>{
+document.getElementById('adminBody').addEventListener('click',async e=>{
   const t=e.target; const d=t.dataset;
-  if(d.up!==undefined){ const i=+d.up; if(i>0){ const a=STATE.autodj.tracks; [a[i-1],a[i]]=[a[i],a[i-1]]; renderAdmin(); } }
-  if(d.down!==undefined){ const i=+d.down; const a=STATE.autodj.tracks; if(i<a.length-1){ [a[i+1],a[i]]=[a[i],a[i+1]]; renderAdmin(); } }
-  if(d.deltrack!==undefined){ STATE.autodj.tracks.splice(+d.deltrack,1); renderAdmin(); }
-  if(d.delad!==undefined){ STATE.ads.items.splice(+d.delad,1); renderAdmin(); }
-  if(d.delprog!==undefined){ STATE.schedule.splice(+d.delprog,1); renderAdmin(); }
-  if(d.live!==undefined){ const i=+d.live; STATE.schedule.forEach((s,j)=>s.live=(j===i?!s.live:false)); renderAdmin(); }
-  if(d.deluser!==undefined){ if(AUTH.users.length>1){ AUTH.users.splice(+d.deluser,1); saveAuth(); renderUsers(); } }
+  if(d.up!==undefined){ const i=+d.up; if(i>0){ const a=STATE.autodj.tracks; [a[i-1],a[i]]=[a[i],a[i-1]]; renderAdmin(); if(CLOUD) saveOrder(); } }
+  if(d.down!==undefined){ const i=+d.down; const a=STATE.autodj.tracks; if(i<a.length-1){ [a[i+1],a[i]]=[a[i],a[i+1]]; renderAdmin(); if(CLOUD) saveOrder(); } }
+  if(d.deltrack!==undefined){ if(CLOUD){ const id=STATE.autodj.tracks[+d.deltrack]?.id; if(id){ await API.del('/api/track/'+id); await reloadState(); } } else { STATE.autodj.tracks.splice(+d.deltrack,1); renderAdmin(); } }
+  if(d.delad!==undefined){ if(CLOUD){ const id=STATE.ads.items[+d.delad]?.id; if(id){ await API.del('/api/track/'+id); await reloadState(); } } else { STATE.ads.items.splice(+d.delad,1); renderAdmin(); } }
+  if(d.delprog!==undefined){ STATE.schedule.splice(+d.delprog,1); renderAdmin(); if(CLOUD) saveSettings(); }
+  if(d.live!==undefined){ const i=+d.live; STATE.schedule.forEach((s,j)=>s.live=(j===i?!s.live:false)); renderAdmin(); if(CLOUD) saveSettings(); }
+  if(d.deluser!==undefined){ if(CLOUD){ await API.del('/api/users/'+d.deluser); await loadUsers(); } else { if(AUTH.users.length>1){ AUTH.users.splice(+d.deluser,1); saveAuth(); renderUsers(); } } }
+  if(d.delbanner!==undefined){ await API.del('/api/banner/'+d.delbanner); await reloadState(); }
+  if(d.delevent!==undefined){ await API.del('/api/event/'+d.delevent); await reloadState(); }
 });
 document.getElementById('addTrack').onclick=()=>{ const t=val('newTrackT'),a=val('newTrackA');
   if(!t)return; STATE.autodj.tracks.push({t, a:a||'—'}); clear('newTrackT','newTrackA'); renderAdmin(); };
 document.getElementById('addAd').onclick=()=>{ const l=val('newAd'); if(!l)return; STATE.ads.items.push({label:l}); clear('newAd'); renderAdmin(); };
 document.getElementById('addProg').onclick=()=>{ const time=val('newProgTime'),show=val('newProgShow'),host=val('newProgHost');
-  if(!time||!show)return; STATE.schedule.push({time,show,host:host||'—',live:false}); clear('newProgTime','newProgShow','newProgHost'); renderAdmin(); };
+  if(!time||!show)return; STATE.schedule.push({time,show,host:host||'—',live:false}); clear('newProgTime','newProgShow','newProgHost'); renderAdmin(); if(CLOUD) saveSettings(); };
 
-document.getElementById('saveBtn').onclick=()=>{
+document.getElementById('saveBtn').onclick=async ()=>{
   STATE.ads.everySongs=Math.max(0,+val('adEvery')||0);
   STATE.radio.name=val('rName')||'Rádio Itaitiva';
   STATE.radio.tagline=val('rTag'); STATE.radio.bitrate=val('rBitrate')||'128 kbps';
   STATE.stream.streamUrl=val('rStream'); STATE.stream.nowPlayingApi=val('rApi');
-  STATE.social.instagram=val('sInsta')||'#'; STATE.social.whatsapp=val('sZap')||'#'; STATE.social.youtube=val('sYt')||'#';
-  save(); renderPublic();
+  STATE.social.instagram=val('sInsta')||(CLOUD?'':'#'); STATE.social.whatsapp=val('sZap')||(CLOUD?'':'#'); STATE.social.youtube=val('sYt')||(CLOUD?'':'#');
+  if(CLOUD){ await saveSettings(); } else { save(); }
+  renderPublic();
   const f=document.getElementById('savedFlash'); f.classList.add('show'); setTimeout(()=>f.classList.remove('show'),1800);
 };
-document.getElementById('resetBtn').onclick=()=>{ STATE=structuredClone(DEFAULT_STATE); save(); renderAdmin(); renderPublic(); };
+document.getElementById('resetBtn').onclick=()=>{ if(CLOUD){ alert('No modo nuvem, remova itens individualmente.'); return; } STATE=structuredClone(DEFAULT_STATE); save(); renderAdmin(); renderPublic(); };
 function val(id){return document.getElementById(id).value.trim();}
 function clear(...ids){ids.forEach(i=>document.getElementById(i).value='');}
+
+/* ---- Uploads (nuvem) ---- */
+async function doUpload(fileId, kind, titleFn, msgId, clears){
+  const inp=document.getElementById(fileId); const f=inp.files[0]; const msg=document.getElementById(msgId);
+  if(!f){ msg.textContent='Escolha um arquivo.'; return; }
+  msg.textContent='Enviando… '+f.name;
+  const dur=await getDuration(f);
+  const fd=new FormData(); fd.append('file',f); fd.append('kind',kind); fd.append('duration',String(dur));
+  fd.append('title', titleFn(f)); const art=val('upTrackArtist'); if(kind==='music'&&art) fd.append('artist',art);
+  const {ok,data}=await API.uploadTo('/api/upload',fd);
+  if(ok){ msg.textContent='✓ Enviado!'; inp.value=''; (clears||[]).forEach(i=>document.getElementById(i).value=''); await reloadState(); setTimeout(()=>msg.textContent='',2500); }
+  else msg.textContent='Erro: '+(data.error||'falha no upload');
+}
+document.getElementById('upTrack').onclick=()=>doUpload('upTrackFile','music', f=>f.name.replace(/\.[^.]+$/,''), 'upTrackMsg', ['upTrackArtist']);
+document.getElementById('upAd').onclick=()=>doUpload('upAdFile','ad', f=>val('upAdTitle')||f.name.replace(/\.[^.]+$/,''), 'upAdMsg', ['upAdTitle']);
+document.getElementById('upBanner').onclick=async ()=>{
+  const inp=document.getElementById('upBannerFile'); const f=inp.files[0]; const msg=document.getElementById('upBannerMsg');
+  if(!f){ msg.textContent='Escolha uma imagem.'; return; }
+  msg.textContent='Enviando imagem…';
+  const fd=new FormData(); fd.append('file',f); fd.append('title',val('upBannerTitle')); fd.append('link',val('upBannerLink')); fd.append('slot',document.getElementById('upBannerSlot').value);
+  const {ok,data}=await API.uploadTo('/api/banner',fd);
+  if(ok){ msg.textContent='✓ Banner enviado!'; inp.value=''; document.getElementById('upBannerTitle').value=''; document.getElementById('upBannerLink').value=''; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
+  else msg.textContent='Erro: '+(data.error||'falha');
+};
+document.getElementById('addEvent').onclick=async ()=>{
+  const msg=document.getElementById('evMsg'); const title=val('evTitle'); if(!title){ msg.textContent='Informe o título.'; return; }
+  const {ok,data}=await API.post('/api/event',{title,whentxt:val('evWhen'),place:val('evPlace'),descr:val('evDescr')});
+  if(ok){ ['evTitle','evWhen','evPlace','evDescr'].forEach(i=>document.getElementById(i).value=''); msg.textContent='✓ Evento adicionado!'; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
+  else msg.textContent='Erro: '+(data.error||'falha');
+};
 
 /* ---------- Eventos player ---------- */
 document.getElementById('playBtn').onclick=toggle;
@@ -687,15 +916,23 @@ document.getElementById('reqForm').onsubmit=e=>{ e.preventDefault();
   setTimeout(()=>document.getElementById('reqOk').style.display='none',4000); };
 
 /* ---------- Boot ---------- */
-ensureAuth();
-renderPublic();
-advance(true);
-histTimer=setInterval(()=>advance(false),16000);
-let base=137;
-setInterval(()=>{ base+=Math.round((Math.random()-.45)*6); base=Math.max(80,base);
-  document.getElementById('listeners').textContent=base; },4000);
-document.getElementById('listeners').textContent=base;
-route();
+(async function boot(){
+  let st=null;
+  try{ const r=await fetch('/api/state'); if(r.ok) st=await r.json(); }catch(e){}
+  if(st && st.cloud){
+    CLOUD=true; document.body.classList.add('cloud');
+    hydrate(st); renderPublic(); renderBanners(); renderEvents();
+    if(TK) await loadUsers();
+    cloudTick(false); cloudPollTimer=setInterval(()=>cloudTick(false),20000);
+  } else {
+    await ensureAuth(); renderPublic(); advance(true);
+    histTimer=setInterval(()=>advance(false),16000);
+  }
+  let base=137; const upd=()=>{ base+=Math.round((Math.random()-.45)*6); base=Math.max(80,base);
+    document.getElementById('listeners').textContent=base; };
+  upd(); setInterval(upd,4000);
+  route();
+})();
 </script>
 </body>
 </html>

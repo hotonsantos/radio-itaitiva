@@ -1,0 +1,38 @@
+{
+  // Configuração do Worker da Rádio Itaitiva (site + API + banco + áudios)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "radio-itaitiva",
+  "main": "src/worker.js",
+  "compatibility_date": "2024-11-06",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Site estático (public/) servido pelo binding ASSETS
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+
+  // Banco de dados (programação, usuários, sessões).
+  // O database_id é preenchido depois de criar o D1 (wrangler d1 create).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "radio-itaitiva",
+      "database_id": "LOCAL",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Armazenamento dos áudios (músicas e propagandas)
+  "r2_buckets": [
+    {
+      "binding": "AUDIO",
+      "bucket_name": "radio-itaitiva-audio"
+    }
+  ],
+
+  // Época de referência do AutoDJ (início do "relógio" da rádio)
+  "vars": {
+    "RADIO_EPOCH": "1735689600"
+  }
+}

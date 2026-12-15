@@ -1,0 +1,281 @@
+// ====================================================================
+// Rádio Itaitiva — Worker (site estático + API + D1 + R2)
+// ====================================================================
+
+const DEFAULT_STATE = {
+  radio:   { name:"Rádio Itaitiva", tagline:"Ao vivo • 24h", bitrate:"128 kbps" },
+  autodj:  { mode:"sequencial" },
+  ads:     { everySongs:3 },
+  schedule:[
+    { time:"06h", show:"Manhã Cítrica", host:"Bruno Lima", live:false },
+    { time:"10h", show:"AutoDJ Itaitiva", host:"Seleção automática", live:true },
+    { time:"14h", show:"Tarde Verde", host:"Marina Sol", live:false },
+    { time:"18h", show:"Happy Hour FM", host:"DJ Taiti (ao vivo)", live:false },
+    { time:"22h", show:"Night Lounge", host:"AutoDJ", live:false },
+  ],
+  social:  { instagram:"", whatsapp:"", youtube:"" },
+};
+
+// ---------- utilitários ----------
+const json = (data, status=200, headers={}) =>
+  new Response(JSON.stringify(data), { status, headers:{ "content-type":"application/json; charset=utf-8", ...headers } });
+
+async function sha(s){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+const uid = () => crypto.randomUUID();
+
+// ---------- inicialização do banco (idempotente) ----------
+let initPromise;
+function ensureInit(env){
+  if(initPromise) return initPromise;
+  initPromise = (async ()=>{
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS tracks (id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'music', title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', r2key TEXT NOT NULL, duration REAL NOT NULL DEFAULT 0, ord INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS users (u TEXT PRIMARY KEY, h TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'Administrador')");
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, u TEXT NOT NULL, expires INTEGER NOT NULL)");
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS banners (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', slot TEXT NOT NULL DEFAULT 'destaque', img TEXT NOT NULL, ord INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)");
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, title TEXT NOT NULL, whentxt TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '', descr TEXT NOT NULL DEFAULT '', ord INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
+    // seed admin
+    const u = await env.DB.prepare("SELECT COUNT(*) c FROM users").first();
+    if(!u || !u.c){
+      await env.DB.prepare("INSERT INTO users (u,h,role) VALUES (?,?,?)")
+        .bind("admin", await sha("itaitiva2026"), "Administrador").run();
+    }
+    // seed settings
+    const s = await env.DB.prepare("SELECT v FROM settings WHERE k='state'").first();
+    if(!s){
+      await env.DB.prepare("INSERT INTO settings (k,v) VALUES ('state',?)")
+        .bind(JSON.stringify(DEFAULT_STATE)).run();
+    }
+  })();
+  return initPromise;
+}
+
+async function getState(env){
+  const row = await env.DB.prepare("SELECT v FROM settings WHERE k='state'").first();
+  if(!row) return structuredClone(DEFAULT_STATE);
+  try { return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(row.v) }; }
+  catch { return structuredClone(DEFAULT_STATE); }
+}
+async function setState(env, state){
+  await env.DB.prepare("INSERT INTO settings (k,v) VALUES ('state',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v")
+    .bind(JSON.stringify(state)).run();
+}
+
+// ---------- autenticação ----------
+async function auth(request, env){
+  const h = request.headers.get("Authorization") || "";
+  const token = h.startsWith("Bearer ") ? h.slice(7) : "";
+  if(!token) return null;
+  const row = await env.DB.prepare("SELECT u,expires FROM sessions WHERE token=?").bind(token).first();
+  if(!row || row.expires < Date.now()) return null;
+  return row.u;
+}
+function needAuth(){ return json({ error:"Não autorizado" }, 401); }
+
+// ---------- faixas / timeline ----------
+async function listTracks(env){
+  const r = await env.DB.prepare("SELECT id,kind,title,artist,duration,ord FROM tracks ORDER BY kind, ord, created_at").all();
+  const rows = r.results || [];
+  return { music: rows.filter(t=>t.kind==="music"), ads: rows.filter(t=>t.kind==="ad") };
+}
+async function buildTimeline(env){
+  const { music, ads } = await listTracks(env);
+  const st = await getState(env);
+  const every = Math.max(0, +(st.ads?.everySongs||0));
+  const seq = []; let c = 0;
+  for(const m of music){
+    seq.push(m); c++;
+    if(every>0 && ads.length && c % every === 0){
+      seq.push(ads[(Math.floor(c/every)-1) % ads.length]);
+    }
+  }
+  return seq;
+}
+async function nowPlaying(env){
+  const seq = await buildTimeline(env);
+  if(!seq.length) return { empty:true };
+  const DUR = t => (t.duration && t.duration>0) ? t.duration : 180;
+  const total = seq.reduce((s,t)=>s+DUR(t), 0);
+  const epoch = Number(env.RADIO_EPOCH||0);
+  let pos = (Date.now()/1000 - epoch) % total; if(pos<0) pos += total;
+  let acc=0, idx=0, off=0;
+  for(let i=0;i<seq.length;i++){ const d=DUR(seq[i]); if(pos < acc+d){ idx=i; off=pos-acc; break; } acc+=d; }
+  const cur = seq[idx], next = seq[(idx+1)%seq.length];
+  return {
+    id:cur.id, title:cur.title, artist:cur.artist, kind:cur.kind,
+    duration:DUR(cur), offset:Math.max(0,off), serverTime:Date.now(),
+    next:{ title:next.title, artist:next.artist, kind:next.kind }
+  };
+}
+
+// ---------- servir áudio do R2 (com suporte a Range) ----------
+async function serveAudio(request, env, key){
+  const head = await env.AUDIO.head(key);
+  if(!head) return new Response("Áudio não encontrado", { status:404 });
+  const size = head.size;
+  const range = request.headers.get("Range");
+  let status=200, start=0, end=size-1;
+  if(range){
+    const m = /bytes=(\d*)-(\d*)/.exec(range);
+    if(m){ start = m[1] ? +m[1] : 0; end = m[2] ? +m[2] : size-1; status=206; }
+  }
+  const len = end - start + 1;
+  const obj = await env.AUDIO.get(key, status===206 ? { range:{ offset:start, length:len } } : undefined);
+  const headers = new Headers();
+  headers.set("Content-Type", head.httpMetadata?.contentType || "audio/mpeg");
+  headers.set("Accept-Ranges", "bytes");
+  headers.set("Content-Length", String(len));
+  headers.set("Cache-Control", "public, max-age=3600");
+  if(status===206) headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+  return new Response(obj.body, { status, headers });
+}
+
+// ---------- API ----------
+async function api(request, env, url){
+  await ensureInit(env);
+  const p = url.pathname;
+  const method = request.method;
+
+  // ---- públicos ----
+  if(p==="/api/state" && method==="GET"){
+    const st = await getState(env);
+    const tracks = await listTracks(env);
+    const banners = (await env.DB.prepare("SELECT id,title,link,slot,ord FROM banners WHERE active=1 ORDER BY slot, ord, created_at").all()).results || [];
+    const events  = (await env.DB.prepare("SELECT id,title,whentxt,place,descr,ord FROM events ORDER BY ord, created_at").all()).results || [];
+    return json({ ...st, tracks, banners, events, cloud:true });
+  }
+  if(p==="/api/nowplaying" && method==="GET"){
+    return json(await nowPlaying(env));
+  }
+  if(p==="/api/login" && method==="POST"){
+    const { u, p:pass } = await request.json().catch(()=>({}));
+    const user = await env.DB.prepare("SELECT u,h,role FROM users WHERE lower(u)=lower(?)").bind(u||"").first();
+    if(!user || user.h !== await sha(pass||"")) return json({ error:"Usuário ou senha incorretos" }, 401);
+    const token = uid(); const expires = Date.now() + 7*24*3600*1000;
+    await env.DB.prepare("INSERT INTO sessions (token,u,expires) VALUES (?,?,?)").bind(token, user.u, expires).run();
+    return json({ token, user:user.u, role:user.role });
+  }
+
+  // ---- protegidos ----
+  const me = await auth(request, env);
+  if(p==="/api/logout" && method==="POST"){
+    const h=request.headers.get("Authorization")||""; const t=h.startsWith("Bearer ")?h.slice(7):"";
+    if(t) await env.DB.prepare("DELETE FROM sessions WHERE token=?").bind(t).run();
+    return json({ ok:true });
+  }
+  if(!me) return needAuth();
+
+  if(p==="/api/upload" && method==="POST"){
+    const form = await request.formData();
+    const file = form.get("file");
+    if(!file || typeof file==="string") return json({ error:"Arquivo ausente" }, 400);
+    const kind = (form.get("kind")==="ad") ? "ad" : "music";
+    const title = (form.get("title")||file.name||"Sem título").toString().slice(0,120);
+    const artist = (form.get("artist")||"").toString().slice(0,120);
+    const duration = Math.max(0, +(form.get("duration")||0));
+    const id = uid(); const r2key = `audio/${id}`;
+    await env.AUDIO.put(r2key, await file.arrayBuffer(), { httpMetadata:{ contentType:file.type||"audio/mpeg" } });
+    const mx = await env.DB.prepare("SELECT COALESCE(MAX(ord),0) m FROM tracks WHERE kind=?").bind(kind).first();
+    await env.DB.prepare("INSERT INTO tracks (id,kind,title,artist,r2key,duration,ord,created_at) VALUES (?,?,?,?,?,?,?,?)")
+      .bind(id, kind, title, artist, r2key, duration, (mx?.m||0)+1, Date.now()).run();
+    return json({ id, kind, title, artist, duration });
+  }
+  if(p.startsWith("/api/track/") && method==="DELETE"){
+    const id = p.slice("/api/track/".length);
+    const row = await env.DB.prepare("SELECT r2key FROM tracks WHERE id=?").bind(id).first();
+    if(row){ await env.AUDIO.delete(row.r2key); await env.DB.prepare("DELETE FROM tracks WHERE id=?").bind(id).run(); }
+    return json({ ok:true });
+  }
+  if(p==="/api/reorder" && method==="POST"){
+    const { ids } = await request.json().catch(()=>({ ids:[] }));
+    const stmt = env.DB.prepare("UPDATE tracks SET ord=? WHERE id=?");
+    await env.DB.batch((ids||[]).map((id,i)=>stmt.bind(i+1, id)));
+    return json({ ok:true });
+  }
+  if(p==="/api/settings" && method==="POST"){
+    const body = await request.json().catch(()=>({}));
+    const cur = await getState(env);
+    await setState(env, { ...cur, ...body });
+    return json({ ok:true });
+  }
+  // --- usuários ---
+  if(p==="/api/users" && method==="GET"){
+    const r = await env.DB.prepare("SELECT u,role FROM users ORDER BY u").all();
+    return json({ users:r.results||[] });
+  }
+  if(p==="/api/users" && method==="POST"){
+    const { u, p:pass, role } = await request.json().catch(()=>({}));
+    if(!u || !pass) return json({ error:"Informe usuário e senha" }, 400);
+    const ex = await env.DB.prepare("SELECT u FROM users WHERE lower(u)=lower(?)").bind(u).first();
+    if(ex) return json({ error:"Usuário já existe" }, 409);
+    await env.DB.prepare("INSERT INTO users (u,h,role) VALUES (?,?,?)").bind(u, await sha(pass), role||"Administrador").run();
+    return json({ ok:true });
+  }
+  if(p.startsWith("/api/users/") && method==="DELETE"){
+    const u = decodeURIComponent(p.slice("/api/users/".length));
+    const c = await env.DB.prepare("SELECT COUNT(*) c FROM users").first();
+    if((c?.c||0) <= 1) return json({ error:"Não é possível remover o último usuário" }, 400);
+    await env.DB.prepare("DELETE FROM users WHERE u=?").bind(u).run();
+    return json({ ok:true });
+  }
+  if(p==="/api/password" && method==="POST"){
+    const { current, next } = await request.json().catch(()=>({}));
+    const user = await env.DB.prepare("SELECT h FROM users WHERE u=?").bind(me).first();
+    if(!user || user.h !== await sha(current||"")) return json({ error:"Senha atual incorreta" }, 400);
+    if((next||"").length < 4) return json({ error:"A nova senha precisa de ao menos 4 caracteres" }, 400);
+    await env.DB.prepare("UPDATE users SET h=? WHERE u=?").bind(await sha(next), me).run();
+    return json({ ok:true });
+  }
+
+  // --- banners (propaganda de clientes com imagem) ---
+  if(p==="/api/banner" && method==="POST"){
+    const form = await request.formData();
+    const file = form.get("file");
+    if(!file || typeof file==="string") return json({ error:"Imagem ausente" }, 400);
+    const id = uid(); const r2key = `img/${id}`;
+    await env.AUDIO.put(r2key, await file.arrayBuffer(), { httpMetadata:{ contentType:file.type||"image/jpeg" } });
+    const slot = (form.get("slot")==="patrocinador") ? "patrocinador" : "destaque";
+    const mx = await env.DB.prepare("SELECT COALESCE(MAX(ord),0) m FROM banners WHERE slot=?").bind(slot).first();
+    await env.DB.prepare("INSERT INTO banners (id,title,link,slot,img,ord,active,created_at) VALUES (?,?,?,?,?,?,1,?)")
+      .bind(id, (form.get("title")||"").toString().slice(0,120), (form.get("link")||"").toString().slice(0,300), slot, r2key, (mx?.m||0)+1, Date.now()).run();
+    return json({ id, slot });
+  }
+  if(p.startsWith("/api/banner/") && method==="DELETE"){
+    const id = p.slice("/api/banner/".length);
+    const row = await env.DB.prepare("SELECT img FROM banners WHERE id=?").bind(id).first();
+    if(row){ await env.AUDIO.delete(row.img); await env.DB.prepare("DELETE FROM banners WHERE id=?").bind(id).run(); }
+    return json({ ok:true });
+  }
+  // --- eventos ---
+  if(p==="/api/event" && method==="POST"){
+    const b = await request.json().catch(()=>({}));
+    if(!b.title) return json({ error:"Informe o título do evento" }, 400);
+    const mx = await env.DB.prepare("SELECT COALESCE(MAX(ord),0) m FROM events").first();
+    await env.DB.prepare("INSERT INTO events (id,title,whentxt,place,descr,ord,created_at) VALUES (?,?,?,?,?,?,?)")
+      .bind(uid(), b.title.slice(0,140), (b.whentxt||"").slice(0,80), (b.place||"").slice(0,120), (b.descr||"").slice(0,400), (mx?.m||0)+1, Date.now()).run();
+    return json({ ok:true });
+  }
+  if(p.startsWith("/api/event/") && method==="DELETE"){
+    await env.DB.prepare("DELETE FROM events WHERE id=?").bind(p.slice("/api/event/".length)).run();
+    return json({ ok:true });
+  }
+
+  return json({ error:"Rota não encontrada" }, 404);
+}
+
+export default {
+  async fetch(request, env, ctx){
+    const url = new URL(request.url);
+    const p = url.pathname;
+    try{
+      if(p.startsWith("/api/"))   return await api(request, env, url);
+      if(p.startsWith("/audio/") || p.startsWith("/img/")) { await ensureInit(env); return await serveAudio(request, env, p.slice(1)); }
+      return env.ASSETS.fetch(request);
+    }catch(e){
+      return json({ error: e && e.message ? e.message : String(e) }, 500);
+    }
+  }
+};
