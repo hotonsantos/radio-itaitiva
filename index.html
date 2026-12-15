@@ -5,54 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rádio Itaitiva</title>
 <link rel="icon" type="image/png" href="logo.png">
-<meta name="claude:search" content="Player de rádio online da Rádio Itaitiva, tema claro nas cores do logo (verde limão taiti e azul-marinho). O visitante dá play, ajusta volume, vê a música tocando agora, o histórico, a grade de programação e envia pedidos/alôs. Tem visualizador de áudio e AutoDJ. Parece uma estação de rádio web moderna estilo Icecast/AzuraCast.">
+<meta name="claude:search" content="Site e player da Rádio Itaitiva com aba de administrador. O ouvinte dá play, vê o que toca agora, histórico, grade e manda pedidos. O admin define a sequência do AutoDJ, as propagandas (1 a cada X músicas), a grade de programação, os dados da rádio e o endereço do stream (AzuraCast/Icecast). Tema verde limão taiti e azul-marinho.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --green:#6FB23A;        /* verde do logo */
-    --green-d:#538C27;      /* verde escuro */
-    --lime:#9ED43F;         /* fatia do limão taiti */
-    --lime-soft:#EAF6D8;    /* verde clarinho p/ fundos */
-    --navy:#17183E;         /* azul-marinho do logo */
-    --navy-2:#2A2C5E;
-    --glow:rgba(111,178,58,.35);
-    --bg:#F5F9EF;
-    --card:#FFFFFF;
-    --line:#E4EDD6;
-    --txt:#17183E;
-    --txt-dim:#6E7689;
-    --radius:20px;
-    font-family:'Inter',system-ui,sans-serif;
+    --green:#6FB23A;--green-d:#538C27;--lime:#9ED43F;--lime-soft:#EAF6D8;
+    --navy:#17183E;--navy-2:#2A2C5E;--glow:rgba(111,178,58,.35);
+    --bg:#F5F9EF;--card:#FFFFFF;--line:#E4EDD6;--txt:#17183E;--txt-dim:#6E7689;
+    --radius:20px;font-family:'Inter',system-ui,sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    background:
+  body{background:
       radial-gradient(900px 480px at 85% -8%, rgba(158,212,63,.28), transparent 60%),
       radial-gradient(700px 480px at -8% 112%, rgba(111,178,58,.18), transparent 55%),
-      var(--bg);
-    color:var(--txt);min-height:100vh;-webkit-font-smoothing:antialiased;
-  }
+      var(--bg);color:var(--txt);min-height:100vh;-webkit-font-smoothing:antialiased}
   h1,h2,h3,.brand{font-family:'Sora',sans-serif}
   .wrap{max-width:1180px;margin:0 auto;padding:22px 20px 160px}
+  a{color:inherit}
+  .hidden{display:none!important}
 
-  /* HEADER */
   header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}
-  .brand{display:flex;align-items:center;gap:13px}
+  .brand{display:flex;align-items:center;gap:13px;text-decoration:none}
   .logo-chip{display:inline-flex;align-items:center;background:#fff;border-radius:16px;padding:8px 16px;
     box-shadow:0 12px 30px -12px var(--glow),0 0 0 1px var(--line)}
   .logo-chip img{height:48px;width:auto;display:block}
-  nav{display:flex;gap:6px;flex-wrap:wrap}
-  nav a{color:var(--txt-dim);text-decoration:none;font-size:14px;font-weight:600;padding:9px 14px;border-radius:11px;transition:.2s}
+  nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  nav a{color:var(--txt-dim);text-decoration:none;font-size:14px;font-weight:600;padding:9px 14px;border-radius:11px;transition:.2s;cursor:pointer}
   nav a:hover{color:var(--green-d);background:var(--lime-soft)}
+  nav a.admin-link{color:var(--navy);border:1px solid var(--line)}
+  nav a.admin-link:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
 
-  /* HERO / NOW PLAYING */
   .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;margin-bottom:20px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
     padding:24px;position:relative;overflow:hidden;box-shadow:0 18px 40px -26px rgba(23,24,62,.25)}
-  .hero .card:first-child{background:
-    linear-gradient(160deg,#fff, #FAFDF4);}
+  .hero .card:first-child{background:linear-gradient(160deg,#fff,#FAFDF4)}
   .now{display:flex;gap:22px;align-items:center}
   .art{width:150px;height:150px;flex:0 0 auto;border-radius:16px;position:relative;overflow:hidden;
     background:linear-gradient(135deg,var(--green),var(--navy));box-shadow:0 20px 40px -20px rgba(23,24,62,.5)}
@@ -62,6 +50,7 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .live{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:1.5px;
     text-transform:uppercase;color:#fff;background:var(--green);padding:5px 11px;border-radius:30px;margin-bottom:12px}
+  .live.ad{background:var(--navy)}
   .live .dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:pulse 1.3s infinite}
   @keyframes pulse{50%{opacity:.25}}
   .np-title{font-family:'Sora';font-weight:700;font-size:24px;line-height:1.15;margin-bottom:5px;color:var(--navy)}
@@ -69,7 +58,6 @@
   .viz{display:flex;align-items:flex-end;gap:3px;height:34px}
   .viz span{flex:1;background:linear-gradient(var(--lime),var(--green-d));border-radius:3px;height:20%;transition:height .08s}
 
-  /* CONTROLS */
   .controls{display:flex;align-items:center;gap:16px;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
   .play{width:62px;height:62px;border-radius:50%;border:none;cursor:pointer;flex:0 0 auto;display:grid;place-items:center;
     background:var(--navy);color:#fff;box-shadow:0 12px 28px -8px rgba(23,24,62,.45);transition:.15s}
@@ -78,28 +66,24 @@
   .play svg{width:26px;height:26px}
   .vol{display:flex;align-items:center;gap:10px;flex:1;max-width:220px}
   .vol svg{width:20px;height:20px;color:var(--txt-dim);flex:0 0 auto;cursor:pointer}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:5px;
-    background:var(--lime-soft);outline:none;cursor:pointer}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
-    background:var(--green);box-shadow:0 0 0 4px rgba(111,178,58,.22)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:5px;background:var(--lime-soft);outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(111,178,58,.22)}
   input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;background:var(--green)}
   .status{margin-left:auto;font-size:12px;color:var(--txt-dim);text-align:right}
   .status b{color:var(--green-d);font-weight:700}
 
-  /* SIDE: listeners + request */
   .stat{display:flex;align-items:center;gap:14px;margin-bottom:18px}
   .stat .big{font-family:'Sora';font-weight:800;font-size:34px;color:var(--green);line-height:1}
   .stat small{color:var(--txt-dim);font-size:13px}
-  .field{width:100%;background:#fff;border:1px solid var(--line);color:var(--txt);
-    padding:12px 14px;border-radius:12px;font-size:14px;font-family:inherit;margin-bottom:10px}
+  .field{width:100%;background:#fff;border:1px solid var(--line);color:var(--txt);padding:12px 14px;border-radius:12px;font-size:14px;font-family:inherit;margin-bottom:10px}
   .field::placeholder{color:#AAB3A0}
   .field:focus{outline:none;border-color:var(--green)}
-  .btn{width:100%;background:var(--green);border:1px solid var(--green);color:#fff;font-weight:700;
-    padding:12px;border-radius:12px;cursor:pointer;font-family:inherit;font-size:14px;transition:.2s}
+  .btn{width:100%;background:var(--green);border:1px solid var(--green);color:#fff;font-weight:700;padding:12px;border-radius:12px;cursor:pointer;font-family:inherit;font-size:14px;transition:.2s}
   .btn:hover{background:var(--green-d);border-color:var(--green-d)}
+  .btn.ghost{background:transparent;color:var(--navy);border-color:var(--line)}
+  .btn.ghost:hover{background:var(--lime-soft);border-color:var(--green)}
   .msg-ok{color:var(--green-d);font-weight:600;font-size:13px;margin-top:8px;display:none}
 
-  /* GRID BELOW */
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
   h2.sec{font-family:'Sora';font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:9px;color:var(--navy)}
   h2.sec::before{content:'';width:4px;height:18px;background:var(--green);border-radius:3px}
@@ -123,7 +107,6 @@
   .socials a:hover{color:#fff;background:var(--green);border-color:var(--green)}
   .socials svg{width:19px;height:19px}
 
-  /* STICKY MINI PLAYER */
   .sticky{position:fixed;left:0;right:0;bottom:0;z-index:50;backdrop-filter:blur(14px);
     background:rgba(255,255,255,.88);border-top:1px solid var(--line);padding:12px 20px;box-shadow:0 -10px 30px -18px rgba(23,24,62,.3)}
   .sticky-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px}
@@ -136,146 +119,292 @@
   .sticky .mviz{display:flex;align-items:flex-end;gap:2px;height:22px;margin-left:auto;width:60px}
   .sticky .mviz span{flex:1;background:var(--green);border-radius:2px;height:20%}
 
-  @media(max-width:860px){
-    .hero,.grid{grid-template-columns:1fr}
-    nav{display:none}
-    .now{flex-direction:column;text-align:center}
-    .status{display:none}
-  }
+  /* ===== ADMIN ===== */
+  .admin-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:8px;flex-wrap:wrap}
+  .admin-head h1{font-size:26px;color:var(--navy)}
+  .note{background:var(--lime-soft);border:1px solid var(--green);border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.6;color:var(--navy);margin-bottom:20px}
+  .note b{color:var(--green-d)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+  .tab{padding:10px 16px;border-radius:11px;background:#fff;border:1px solid var(--line);cursor:pointer;font-weight:600;font-size:14px;color:var(--txt-dim)}
+  .tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .panel{display:none}
+  .panel.active{display:block}
+  .lbl{display:block;font-size:12.5px;font-weight:600;color:var(--navy);margin:14px 0 6px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .listcard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;background:#fff}
+  .listcard .num{width:26px;height:26px;border-radius:7px;background:var(--lime-soft);color:var(--green-d);font-weight:700;font-size:12px;display:grid;place-items:center;flex:0 0 auto}
+  .listcard .body{flex:1;min-width:0}
+  .listcard .body .tt{font-weight:600;font-size:14px;color:var(--navy)}
+  .listcard .body .ss{font-size:12.5px;color:var(--txt-dim)}
+  .listcard.ad-item{background:#FAFAFF;border-color:#D9DBF0}
+  .listcard.ad-item .num{background:#E4E5F5;color:var(--navy)}
+  .iconbtn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--txt-dim);font-size:15px;display:grid;place-items:center;flex:0 0 auto}
+  .iconbtn:hover{color:var(--navy);border-color:var(--green)}
+  .iconbtn.del:hover{color:#c0392b;border-color:#e3b4ad}
+  .addrow{display:flex;gap:8px;margin-top:10px}
+  .addrow .field{margin-bottom:0}
+  .addrow .btn{width:auto;white-space:nowrap;padding:12px 18px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .seg button{padding:10px 16px;border:none;background:#fff;cursor:pointer;font-weight:600;font-size:13.5px;color:var(--txt-dim)}
+  .seg button.on{background:var(--green);color:#fff}
+  .savebar{position:sticky;bottom:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:14px 0;margin-top:20px;display:flex;gap:12px;align-items:center}
+  .savebar .btn{width:auto;padding:12px 26px}
+  .saved-flash{color:var(--green-d);font-weight:700;font-size:14px;opacity:0;transition:.3s}
+  .saved-flash.show{opacity:1}
+  .small{font-size:12px;color:var(--txt-dim)}
+
+  .gate{max-width:380px;margin:60px auto;text-align:center}
+  .gate .logo-chip{margin-bottom:20px}
+  .gate h2{color:var(--navy);margin-bottom:6px}
+  .gate p{color:var(--txt-dim);font-size:14px;margin-bottom:18px}
+  .gate .err{color:#c0392b;font-size:13px;margin-top:8px;display:none}
+
+  @media(max-width:860px){.hero,.grid,.two{grid-template-columns:1fr}nav a:not(.admin-link){display:none}.now{flex-direction:column;text-align:center}.status{display:none}}
 </style>
 </head>
 <body class="paused">
 <div class="wrap">
 
   <header>
-    <a class="brand" href="#tocando">
-      <span class="logo-chip"><img src="logo.png" alt="Rádio Itaitiva"></span>
-    </a>
+    <a class="brand" href="#"><span class="logo-chip"><img src="logo.png" alt="Rádio Itaitiva"></span></a>
     <nav>
-      <a href="#tocando">Tocando agora</a>
+      <a href="#">Tocando agora</a>
       <a href="#programacao">Programação</a>
       <a href="#historico">Histórico</a>
       <a href="#pedidos">Pedidos</a>
+      <a class="admin-link" href="#admin">⚙ Admin</a>
     </nav>
   </header>
 
-  <!-- HERO -->
-  <section class="hero" id="tocando">
-    <div class="card">
-      <div class="now">
-        <div class="art">
-          <svg viewBox="0 0 150 150"><g class="disc"><circle cx="75" cy="75" r="72" fill="#17183E"/><circle cx="75" cy="75" r="60" fill="none" stroke="rgba(158,212,63,.4)" stroke-width="1"/><circle cx="75" cy="75" r="46" fill="none" stroke="rgba(158,212,63,.3)" stroke-width="1"/><circle cx="75" cy="75" r="16" fill="#9ED43F"/><circle cx="75" cy="75" r="5" fill="#17183E"/></g></svg>
+  <!-- ================= VISÃO PÚBLICA ================= -->
+  <div id="publicView">
+    <section class="hero" id="tocando">
+      <div class="card">
+        <div class="now">
+          <div class="art">
+            <svg viewBox="0 0 150 150"><g class="disc"><circle cx="75" cy="75" r="72" fill="#17183E"/><circle cx="75" cy="75" r="60" fill="none" stroke="rgba(158,212,63,.4)" stroke-width="1"/><circle cx="75" cy="75" r="46" fill="none" stroke="rgba(158,212,63,.3)" stroke-width="1"/><circle cx="75" cy="75" r="16" fill="#9ED43F"/><circle cx="75" cy="75" r="5" fill="#17183E"/></g></svg>
+          </div>
+          <div style="min-width:0;flex:1">
+            <span class="live" id="liveBadge"><span class="dot"></span> <span id="liveTxt">No ar</span></span>
+            <div class="np-title" id="npTitle">Conectando…</div>
+            <div class="np-artist" id="npArtist">AutoDJ</div>
+            <div class="viz" id="viz"></div>
+          </div>
         </div>
-        <div style="min-width:0;flex:1">
-          <span class="live"><span class="dot"></span> No ar</span>
-          <div class="np-title" id="npTitle">Conectando…</div>
-          <div class="np-artist" id="npArtist">AutoDJ</div>
-          <div class="viz" id="viz"></div>
+        <div class="controls">
+          <button class="play" id="playBtn" aria-label="Tocar/Pausar"><svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+          <div class="vol">
+            <svg id="muteBtn" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4h4l5 5V5L7 10H3z"/><path d="M16 8a5 5 0 0 1 0 8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+            <input type="range" id="vol" min="0" max="100" value="80">
+          </div>
+          <div class="status">Qualidade <b id="bitrate">128 kbps</b><br>MP3 • Stereo</div>
         </div>
       </div>
-      <div class="controls">
-        <button class="play" id="playBtn" aria-label="Tocar/Pausar">
-          <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-        </button>
-        <div class="vol">
-          <svg id="muteBtn" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4h4l5 5V5L7 10H3z"/><path d="M16 8a5 5 0 0 1 0 8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-          <input type="range" id="vol" min="0" max="100" value="80">
+
+      <div class="card">
+        <div class="stat"><div class="big" id="listeners">—</div><small>ouvintes<br>conectados agora</small></div>
+        <h2 class="sec" id="pedidos" style="font-size:15px">Mande seu alô / pedido</h2>
+        <form id="reqForm">
+          <input class="field" id="reqName" placeholder="Seu nome" maxlength="40" required>
+          <input class="field" id="reqMsg" placeholder="Música que quer ouvir ou recado" maxlength="120" required>
+          <button class="btn" type="submit">Enviar pedido 🍋</button>
+          <div class="msg-ok" id="reqOk">Pedido enviado! Já vai pro estúdio 🎧</div>
+        </form>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card" id="historico"><h2 class="sec">Tocadas recentemente</h2><div id="history"></div></div>
+      <div class="card" id="programacao"><h2 class="sec">Grade de programação</h2><div class="sched" id="schedule"></div></div>
+    </section>
+
+    <footer>
+      <div class="socials" id="socials"></div>
+      <span id="footName">Rádio Itaitiva</span> © 2026 — feito com 🍋 e hospedado no Cloudflare Pages.<br>
+      <span style="font-size:12px;opacity:.75">Painel do administrador em <a href="#admin">/#admin</a>. O áudio 24h vem do seu AzuraCast.</span>
+    </footer>
+  </div>
+
+  <!-- ================= PAINEL ADMIN ================= -->
+  <div id="adminView" class="hidden">
+
+    <!-- Portão de senha -->
+    <div id="gate" class="gate">
+      <span class="logo-chip"><img src="logo.png" alt="Rádio Itaitiva"></span>
+      <h2>Painel do administrador</h2>
+      <p>Digite a senha para gerenciar a rádio.</p>
+      <input class="field" id="gatePass" type="password" placeholder="Senha" autocomplete="off">
+      <button class="btn" id="gateBtn">Entrar</button>
+      <div class="err" id="gateErr">Senha incorreta.</div>
+      <p class="small" style="margin-top:16px">Senha padrão: <b>itaitiva2026</b> — troque em <code>ADMIN_PASS</code> no código.</p>
+    </div>
+
+    <!-- Conteúdo do admin -->
+    <div id="adminBody" class="hidden">
+      <div class="admin-head">
+        <h1>⚙ Administração — Rádio Itaitiva</h1>
+        <a class="btn ghost" href="#" style="width:auto;padding:10px 18px;text-decoration:none">← Voltar ao site</a>
+      </div>
+      <div class="note">
+        <b>Como funciona:</b> aqui você <b>planeja e configura</b> a rádio. O áudio que toca 24h para todos os ouvintes
+        vem do seu <b>AzuraCast</b> (onde você faz upload das músicas e das propagandas). Preencha o endereço do stream
+        na aba <b>Rádio & Stream</b> e o site passa a mostrar automaticamente o que o AzuraCast estiver tocando.
+        A sequência e as propagandas abaixo controlam a <b>pré-visualização</b> do site e servem de roteiro para montar as playlists no AzuraCast.
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" data-p="autodj">🎵 AutoDJ</div>
+        <div class="tab" data-p="ads">📢 Propagandas</div>
+        <div class="tab" data-p="prog">🗓 Programação</div>
+        <div class="tab" data-p="radio">📡 Rádio & Stream</div>
+        <div class="tab" data-p="social">🔗 Redes</div>
+      </div>
+
+      <!-- AUTODJ -->
+      <div class="panel active" data-panel="autodj">
+        <div class="card">
+          <h2 class="sec">Sequência do AutoDJ</h2>
+          <p class="small">Ordem em que as músicas entram quando não há DJ ao vivo. Use ↑ ↓ para reordenar.</p>
+          <div style="margin:12px 0">
+            <span class="lbl">Modo de reprodução</span>
+            <div class="seg" id="djMode">
+              <button data-m="sequencial" class="on">Sequencial</button>
+              <button data-m="aleatorio">Aleatório</button>
+            </div>
+          </div>
+          <div id="trackList"></div>
+          <div class="addrow">
+            <input class="field" id="newTrackT" placeholder="Título da música">
+            <input class="field" id="newTrackA" placeholder="Artista">
+            <button class="btn" id="addTrack">+ Adicionar</button>
+          </div>
         </div>
-        <div class="status">Qualidade <b id="bitrate">128 kbps</b><br>MP3 • Stereo</div>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="stat">
-        <div class="big" id="listeners">—</div>
-        <small>ouvintes<br>conectados agora</small>
+      <!-- ADS -->
+      <div class="panel" data-panel="ads">
+        <div class="card">
+          <h2 class="sec">Propagandas / vinhetas / comerciais</h2>
+          <p class="small">Itens que entram no meio da programação. No AzuraCast isso vira uma playlist do tipo "jingle".</p>
+          <span class="lbl">Inserir 1 propaganda a cada quantas músicas?</span>
+          <div style="display:flex;align-items:center;gap:12px">
+            <input class="field" id="adEvery" type="number" min="0" max="20" style="max-width:110px;margin-bottom:0">
+            <span class="small">músicas (0 = desligado)</span>
+          </div>
+          <div id="adList" style="margin-top:16px"></div>
+          <div class="addrow">
+            <input class="field" id="newAd" placeholder="Ex.: Supermercado Taiti — 20% off neste fim de semana">
+            <button class="btn" id="addAd">+ Adicionar</button>
+          </div>
+        </div>
       </div>
-      <h2 class="sec" id="pedidos" style="font-size:15px">Mande seu alô / pedido</h2>
-      <form id="reqForm">
-        <input class="field" id="reqName" placeholder="Seu nome" maxlength="40" required>
-        <input class="field" id="reqMsg" placeholder="Música que quer ouvir ou recado" maxlength="120" required>
-        <button class="btn" type="submit">Enviar pedido 🍋</button>
-        <div class="msg-ok" id="reqOk">Pedido enviado! Já vai pro estúdio 🎧</div>
-      </form>
-    </div>
-  </section>
 
-  <!-- GRID -->
-  <section class="grid">
-    <div class="card" id="historico">
-      <h2 class="sec">Tocadas recentemente</h2>
-      <div id="history"></div>
-    </div>
-    <div class="card" id="programacao">
-      <h2 class="sec">Grade de programação</h2>
-      <div class="sched" id="schedule"></div>
-    </div>
-  </section>
+      <!-- PROG -->
+      <div class="panel" data-panel="prog">
+        <div class="card">
+          <h2 class="sec">Grade de programação</h2>
+          <p class="small">Horários mostrados no site. Marque "no ar" no programa que está acontecendo agora.</p>
+          <div id="progList" style="margin-top:12px"></div>
+          <div class="addrow" style="flex-wrap:wrap">
+            <input class="field" id="newProgTime" placeholder="Horário (ex.: 14h)" style="max-width:150px">
+            <input class="field" id="newProgShow" placeholder="Nome do programa">
+            <input class="field" id="newProgHost" placeholder="Apresentador / locutor">
+            <button class="btn" id="addProg">+ Adicionar</button>
+          </div>
+        </div>
+      </div>
 
-  <footer>
-    <div class="socials">
-      <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a>
-      <a href="#" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4-1l-.4-.2-2.3.6.6-2.2-.2-.4A8 8 0 0 1 12 4zm4.3 10.3c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.1-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.4-.5.2-.4v-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4 0-.6.3-.2.3-.8.8-.8 1.9s.8 2.2 1 2.4c.1.2 1.6 2.5 4 3.5 1.4.6 2 .6 2.7.5.4 0 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1z"/></svg></a>
-      <a href="#" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 12s0-3.5-.4-5.1a2.6 2.6 0 0 0-1.8-1.8C19.1 4.6 12 4.6 12 4.6s-7.1 0-8.8.5A2.6 2.6 0 0 0 1.4 6.9C1 8.5 1 12 1 12s0 3.5.4 5.1a2.6 2.6 0 0 0 1.8 1.8c1.7.5 8.8.5 8.8.5s7.1 0 8.8-.5a2.6 2.6 0 0 0 1.8-1.8C23 15.5 23 12 23 12zM9.8 15.3V8.7l5.7 3.3z"/></svg></a>
+      <!-- RADIO -->
+      <div class="panel" data-panel="radio">
+        <div class="card">
+          <h2 class="sec">Dados da rádio & conexão com o stream</h2>
+          <div class="two">
+            <div><span class="lbl">Nome da rádio</span><input class="field" id="rName"></div>
+            <div><span class="lbl">Slogan / linha</span><input class="field" id="rTag"></div>
+          </div>
+          <span class="lbl">URL do stream (Icecast/AzuraCast — MP3 ou HLS)</span>
+          <input class="field" id="rStream" placeholder="https://stream.suaradio.com/radio.mp3">
+          <span class="lbl">URL da API "tocando agora" (AzuraCast: /api/nowplaying/estacao)</span>
+          <input class="field" id="rApi" placeholder="https://suaradio.com/api/nowplaying/itaitiva">
+          <span class="lbl">Qualidade exibida</span>
+          <input class="field" id="rBitrate" placeholder="128 kbps" style="max-width:200px">
+          <p class="small" style="margin-top:10px">💡 Enquanto a URL do stream estiver vazia, o site roda em <b>modo demonstração</b> (áudio gerado no navegador).</p>
+        </div>
+      </div>
+
+      <!-- SOCIAL -->
+      <div class="panel" data-panel="social">
+        <div class="card">
+          <h2 class="sec">Redes sociais</h2>
+          <span class="lbl">Instagram</span><input class="field" id="sInsta" placeholder="https://instagram.com/...">
+          <span class="lbl">WhatsApp</span><input class="field" id="sZap" placeholder="https://wa.me/55...">
+          <span class="lbl">YouTube</span><input class="field" id="sYt" placeholder="https://youtube.com/@...">
+        </div>
+      </div>
+
+      <div class="savebar">
+        <button class="btn" id="saveBtn">💾 Salvar tudo</button>
+        <button class="btn ghost" id="resetBtn" style="width:auto;padding:12px 20px">Restaurar padrão</button>
+        <span class="saved-flash" id="savedFlash">✓ Salvo!</span>
+      </div>
+      <p class="small" style="margin-top:10px">As configurações ficam salvas neste navegador. Para que cheguem a todos os ouvintes de verdade, elas viram playlists e regras no AzuraCast (te passo o passo a passo).</p>
     </div>
-    Rádio Itaitiva © 2026 — feito com 🍋 e hospedado no Cloudflare Pages.<br>
-    <span style="font-size:12px;opacity:.75">Modo demonstração: áudio gerado no navegador. Troque <code>CONFIG.streamUrl</code> pelo seu stream Icecast/HLS real.</span>
-  </footer>
+  </div>
 </div>
 
 <!-- STICKY -->
-<div class="sticky">
+<div class="sticky" id="sticky">
   <div class="sticky-in">
-    <button class="mp" id="playBtn2" aria-label="Tocar/Pausar">
-      <svg id="playIcon2" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-    </button>
-    <div class="info">
-      <div class="t" id="npTitle2">Rádio Itaitiva</div>
-      <div class="a" id="npArtist2">AutoDJ • ao vivo</div>
-    </div>
+    <button class="mp" id="playBtn2" aria-label="Tocar/Pausar"><svg id="playIcon2" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+    <div class="info"><div class="t" id="npTitle2">Rádio Itaitiva</div><div class="a" id="npArtist2">AutoDJ • ao vivo</div></div>
     <div class="mviz" id="mviz"></div>
   </div>
 </div>
 
 <script>
-/* ======================================================================
-   CONFIGURAÇÃO — é só isto que você troca ao conectar o servidor real
-   ====================================================================== */
-const CONFIG = {
-  // URL do seu stream (Icecast/Shoutcast/AzuraCast/HLS). Ex:
-  //   "https://stream.suaradio.com/radio.mp3"  (Icecast/MP3)
-  //   "https://stream.suaradio.com/hls/live.m3u8" (HLS, usa hls.js)
-  streamUrl: "",            // vazio = modo demonstração (áudio sintetizado)
-  // Endpoint de "tocando agora" (AzuraCast expõe /api/nowplaying). Vazio = demo.
-  nowPlayingApi: ""
+const ADMIN_PASS = "itaitiva2026";   // <-- troque aqui a senha do painel
+const LS_KEY = "itaitiva_v1";
+
+/* ---------- Estado padrão ---------- */
+const DEFAULT_STATE = {
+  radio:{ name:"Rádio Itaitiva", tagline:"Ao vivo • 24h", bitrate:"128 kbps" },
+  stream:{ streamUrl:"", nowPlayingApi:"" },
+  autodj:{ mode:"sequencial", tracks:[
+    {t:"Verde que te quero verde", a:"Tropical Collective"},
+    {t:"Limonada ao pôr do sol",   a:"Bossa Elétrica"},
+    {t:"Cítrico groove",           a:"DJ Taiti"},
+    {t:"Brisa de domingo",         a:"Marina Sol"},
+    {t:"Night drive (lo-fi)",      a:"Pomar Beats"},
+  ]},
+  ads:{ everySongs:3, items:[
+    {label:"Supermercado Taiti — ofertas da semana!"},
+    {label:"Anuncie aqui: (11) 90000-0000"},
+  ]},
+  schedule:[
+    {time:"06h", show:"Manhã Cítrica", host:"Bruno Lima", live:false},
+    {time:"10h", show:"AutoDJ Itaitiva", host:"Seleção automática", live:true},
+    {time:"14h", show:"Tarde Verde", host:"Marina Sol", live:false},
+    {time:"18h", show:"Happy Hour FM", host:"DJ Taiti (ao vivo)", live:false},
+    {time:"22h", show:"Night Lounge", host:"AutoDJ", live:false},
+  ],
+  social:{ instagram:"#", whatsapp:"#", youtube:"#" },
 };
 
-/* ---------- Playlist/AutoDJ de demonstração ---------- */
-const DEMO_TRACKS = [
-  {t:"Verde que te quero verde", a:"Tropical Collective"},
-  {t:"Limonada ao pôr do sol",   a:"Bossa Elétrica"},
-  {t:"Cítrico groove",           a:"DJ Taiti"},
-  {t:"Brisa de domingo",         a:"Marina Sol"},
-  {t:"Night drive (lo-fi)",      a:"Pomar Beats"},
-];
-const SCHEDULE = [
-  {time:"06h", show:"Manhã Cítrica", host:"Bruno Lima"},
-  {time:"10h", show:"AutoDJ Itaitiva", host:"Seleção automática"},
-  {time:"14h", show:"Tarde Verde", host:"Marina Sol"},
-  {time:"18h", show:"Happy Hour FM", host:"DJ Taiti (ao vivo)"},
-  {time:"22h", show:"Night Lounge", host:"AutoDJ"},
-];
+let STATE = load();
+function load(){
+  try{ const r=localStorage.getItem(LS_KEY); if(r) return deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(r)); }catch(e){}
+  return structuredClone(DEFAULT_STATE);
+}
+function deepMerge(base, over){ for(const k in over){ if(over[k]&&typeof over[k]==="object"&&!Array.isArray(over[k])) base[k]=deepMerge(base[k]||{},over[k]); else base[k]=over[k]; } return base; }
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(STATE)); }catch(e){} }
 
-/* ---------- Estado + Web Audio ---------- */
-let audioCtx, master, analyser, dataArr, playing=false, trackIdx=0, histTimer;
+/* ---------- Áudio / Web Audio ---------- */
+let audioCtx, master, analyser, dataArr, playing=false, histTimer, queuePtr=0, songsSincleAd=0, nowAd=false;
 const body=document.body;
-
 function buildViz(el,n){el.innerHTML='';for(let i=0;i<n;i++)el.appendChild(document.createElement('span'));return el.querySelectorAll('span');}
 const vizBars=buildViz(document.getElementById('viz'),28);
 const mvizBars=buildViz(document.getElementById('mviz'),7);
-
-function ensureCtx(){
-  if(audioCtx)return;
+function ensureCtx(){ if(audioCtx)return;
   audioCtx=new (window.AudioContext||window.webkitAudioContext)();
   master=audioCtx.createGain(); master.gain.value=0.8;
   analyser=audioCtx.createAnalyser(); analyser.fftSize=64;
@@ -283,108 +412,197 @@ function ensureCtx(){
   master.connect(analyser); analyser.connect(audioCtx.destination);
   setVolume(document.getElementById('vol').value);
 }
-
-/* AutoDJ sintetizado: arpejo suave (só p/ demonstração) */
-const SCALE=[220,261.63,293.66,329.63,392,440,523.25];
-let arpTimer;
-function startSynth(){
-  stopSynth();
-  let step=0;
-  const tick=()=>{
-    const f=SCALE[(step*2+trackIdx)%SCALE.length];
-    [f,f*1.5].forEach((freq,i)=>{
-      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
-      o.type=i?'triangle':'sine'; o.frequency.value=freq;
+const SCALE=[220,261.63,293.66,329.63,392,440,523.25]; let arpTimer, step=0;
+function startSynth(){ stopSynth(); const tick=()=>{ const f=SCALE[(step*2)%SCALE.length];
+    [f,f*1.5].forEach((freq,i)=>{ const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type=nowAd?'square':(i?'triangle':'sine'); o.frequency.value=nowAd?freq*0.6:freq;
       g.gain.setValueAtTime(0,audioCtx.currentTime);
       g.gain.linearRampToValueAtTime(i?0.05:0.12,audioCtx.currentTime+0.04);
       g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.9);
-      o.connect(g); g.connect(master); o.start(); o.stop(audioCtx.currentTime+1);
-    });
-    step++;
-  };
-  tick(); arpTimer=setInterval(tick,420);
-}
+      o.connect(g); g.connect(master); o.start(); o.stop(audioCtx.currentTime+1); });
+    step++; }; tick(); arpTimer=setInterval(tick,420); }
 function stopSynth(){clearInterval(arpTimer);}
 function setVolume(v){ if(master)master.gain.value=(v/100)*0.9; }
 
-/* ---------- Play / Pause ---------- */
-function play(){
-  ensureCtx(); audioCtx.resume();
-  playing=true; body.classList.remove('paused');
-  setIcons(true);
-  if(CONFIG.streamUrl){/* aqui entraria o <audio>/hls.js real */}
-  else startSynth();
-  loop();
-}
+function play(){ ensureCtx(); audioCtx.resume(); playing=true; body.classList.remove('paused'); setIcons(true);
+  if(!STATE.stream.streamUrl) startSynth(); loop(); }
 function pause(){ playing=false; body.classList.add('paused'); setIcons(false); stopSynth(); }
 function toggle(){ playing?pause():play(); }
-function setIcons(on){
-  const d=on?'M6 5h4v14H6zM14 5h4v14h-4z':'M8 5v14l11-7z';
+function setIcons(on){ const d=on?'M6 5h4v14H6zM14 5h4v14h-4z':'M8 5v14l11-7z';
   document.getElementById('playIcon').innerHTML='<path d="'+d+'"/>';
-  document.getElementById('playIcon2').innerHTML='<path d="'+d+'"/>';
-}
-
-/* ---------- Visualizer loop ---------- */
-function loop(){
-  if(!playing)return;
-  analyser.getByteFrequencyData(dataArr);
+  document.getElementById('playIcon2').innerHTML='<path d="'+d+'"/>'; }
+function loop(){ if(!playing)return; analyser.getByteFrequencyData(dataArr);
   vizBars.forEach((b,i)=>{b.style.height=Math.max(8,(dataArr[i%dataArr.length]/255)*100)+'%';});
   mvizBars.forEach((b,i)=>{b.style.height=Math.max(10,(dataArr[i*3%dataArr.length]/255)*100)+'%';});
-  requestAnimationFrame(loop);
-}
+  requestAnimationFrame(loop); }
 
-/* ---------- "Tocando agora" (demo roda a playlist) ---------- */
-function setTrack(i){
-  const tk=DEMO_TRACKS[i];
-  document.getElementById('npTitle').textContent=tk.t;
-  document.getElementById('npArtist').textContent=tk.a;
-  document.getElementById('npTitle2').textContent=tk.t;
-  document.getElementById('npArtist2').textContent=tk.a+' • ao vivo';
-  renderHistory(i);
+/* ---------- AutoDJ com propagandas (demo) ---------- */
+let historyArr=[];
+function pickNext(){
+  const tracks=STATE.autodj.tracks; const ads=STATE.ads.items; const every=+STATE.ads.everySongs||0;
+  if(!tracks.length) return {t:"Sem músicas na playlist", a:"Adicione no painel Admin", ad:false};
+  // hora da propaganda?
+  if(every>0 && ads.length && songsSincleAd>=every){ songsSincleAd=0; const ad=ads[queuePtr%ads.length];
+    return {t:ad.label, a:"Propaganda", ad:true}; }
+  // próxima música
+  let tk; if(STATE.autodj.mode==="aleatorio"){ tk=tracks[Math.floor(Math.random()*tracks.length)]; }
+  else { tk=tracks[queuePtr%tracks.length]; queuePtr++; }
+  songsSincleAd++; return {t:tk.t, a:tk.a, ad:false};
 }
-function renderHistory(cur){
+function advance(first){
+  const item=pickNext(); nowAd=item.ad;
+  document.getElementById('npTitle').textContent=item.t;
+  document.getElementById('npArtist').textContent=item.a;
+  document.getElementById('npTitle2').textContent=item.t;
+  document.getElementById('npArtist2').textContent=item.a+(item.ad?'':' • ao vivo');
+  const badge=document.getElementById('liveBadge'), ltxt=document.getElementById('liveTxt');
+  if(item.ad){ badge.classList.add('ad'); ltxt.textContent="Intervalo"; }
+  else { badge.classList.remove('ad'); ltxt.textContent="No ar"; }
+  if(!item.ad){ historyArr.unshift(item); historyArr=historyArr.slice(0,5); renderHistory(); }
+}
+function renderHistory(){
   const el=document.getElementById('history'); el.innerHTML='';
-  for(let k=0;k<5;k++){
-    const idx=((cur-k)%DEMO_TRACKS.length+DEMO_TRACKS.length)%DEMO_TRACKS.length;
-    const tk=DEMO_TRACKS[idx];
-    const mins=k*3+2;
+  historyArr.forEach((tk,k)=>{ const mins=k*3+2;
     el.insertAdjacentHTML('beforeend',
       `<div class="row ${k===0?'playing':''}"><div class="mini"></div>
-       <div><div class="t">${tk.t}</div><div class="a">${tk.a}</div></div>
-       <div class="time">${k===0?'agora':'há '+mins+' min'}</div></div>`);
+       <div><div class="t">${esc(tk.t)}</div><div class="a">${esc(tk.a)}</div></div>
+       <div class="time">${k===0?'agora':'há '+mins+' min'}</div></div>`); });
+  if(!historyArr.length) el.innerHTML='<p class="small">Ainda sem histórico.</p>';
+}
+
+/* ---------- Render público a partir do STATE ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function renderPublic(){
+  document.getElementById('bitrate').textContent=STATE.radio.bitrate||"128 kbps";
+  document.getElementById('footName').textContent=STATE.radio.name;
+  document.getElementById('schedule').innerHTML=STATE.schedule.map(s=>
+    `<div class="row"><div class="when">${esc(s.time)}</div>
+     <div><div class="show">${esc(s.show)}</div><div class="host">${esc(s.host)}</div></div>
+     ${s.live?'<span class="now-tag">NO AR</span>':''}</div>`).join('') || '<p class="small">Sem programação.</p>';
+  const ic={instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>',
+    whatsapp:'<path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4-1l-.4-.2-2.3.6.6-2.2-.2-.4A8 8 0 0 1 12 4z"/>',
+    youtube:'<path d="M23 12s0-3.5-.4-5.1a2.6 2.6 0 0 0-1.8-1.8C19.1 4.6 12 4.6 12 4.6s-7.1 0-8.8.5A2.6 2.6 0 0 0 1.4 6.9C1 8.5 1 12 1 12s0 3.5.4 5.1a2.6 2.6 0 0 0 1.8 1.8c1.7.5 8.8.5 8.8.5s7.1 0 8.8-.5a2.6 2.6 0 0 0 1.8-1.8C23 15.5 23 12 23 12zM9.8 15.3V8.7l5.7 3.3z"/>'};
+  document.getElementById('socials').innerHTML=Object.entries(STATE.social).map(([k,v])=>
+    v?`<a href="${esc(v)}" target="_blank" rel="noopener" aria-label="${k}"><svg viewBox="0 0 24 24" fill="${k==='instagram'?'none':'currentColor'}" stroke="${k==='instagram'?'currentColor':'none'}" stroke-width="2">${ic[k]}</svg></a>`:'').join('');
+}
+
+/* ---------- ADMIN ---------- */
+function renderAdmin(){
+  // AutoDJ
+  document.querySelectorAll('#djMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===STATE.autodj.mode));
+  const tl=document.getElementById('trackList'); tl.innerHTML='';
+  STATE.autodj.tracks.forEach((tk,i)=>{ tl.insertAdjacentHTML('beforeend',
+    `<div class="listcard"><div class="num">${i+1}</div>
+      <div class="body"><div class="tt">${esc(tk.t)}</div><div class="ss">${esc(tk.a)}</div></div>
+      <button class="iconbtn" data-up="${i}" title="Subir">↑</button>
+      <button class="iconbtn" data-down="${i}" title="Descer">↓</button>
+      <button class="iconbtn del" data-deltrack="${i}" title="Remover">✕</button></div>`); });
+  if(!STATE.autodj.tracks.length) tl.innerHTML='<p class="small">Nenhuma música. Adicione abaixo.</p>';
+  // Ads
+  document.getElementById('adEvery').value=STATE.ads.everySongs;
+  const al=document.getElementById('adList'); al.innerHTML='';
+  STATE.ads.items.forEach((ad,i)=>{ al.insertAdjacentHTML('beforeend',
+    `<div class="listcard ad-item"><div class="num">📢</div>
+      <div class="body"><div class="tt">${esc(ad.label)}</div></div>
+      <button class="iconbtn del" data-delad="${i}" title="Remover">✕</button></div>`); });
+  if(!STATE.ads.items.length) al.innerHTML='<p class="small">Nenhuma propaganda cadastrada.</p>';
+  // Prog
+  const pl=document.getElementById('progList'); pl.innerHTML='';
+  STATE.schedule.forEach((s,i)=>{ pl.insertAdjacentHTML('beforeend',
+    `<div class="listcard"><div class="num">${esc(s.time)}</div>
+      <div class="body"><div class="tt">${esc(s.show)}</div><div class="ss">${esc(s.host)}</div></div>
+      <button class="iconbtn ${s.live?'':''}" data-live="${i}" title="Marcar no ar" style="${s.live?'background:var(--green);color:#fff;border-color:var(--green)':''}">●</button>
+      <button class="iconbtn del" data-delprog="${i}" title="Remover">✕</button></div>`); });
+  if(!STATE.schedule.length) pl.innerHTML='<p class="small">Grade vazia.</p>';
+  // Radio
+  document.getElementById('rName').value=STATE.radio.name;
+  document.getElementById('rTag').value=STATE.radio.tagline;
+  document.getElementById('rStream').value=STATE.stream.streamUrl;
+  document.getElementById('rApi').value=STATE.stream.nowPlayingApi;
+  document.getElementById('rBitrate').value=STATE.radio.bitrate;
+  // Social
+  document.getElementById('sInsta').value=STATE.social.instagram==='#'?'':STATE.social.instagram;
+  document.getElementById('sZap').value=STATE.social.whatsapp==='#'?'':STATE.social.whatsapp;
+  document.getElementById('sYt').value=STATE.social.youtube==='#'?'':STATE.social.youtube;
+}
+
+/* ---------- Roteamento de views ---------- */
+function route(){
+  const admin = location.hash==='#admin';
+  document.getElementById('publicView').classList.toggle('hidden',admin);
+  document.getElementById('adminView').classList.toggle('hidden',!admin);
+  document.getElementById('sticky').classList.toggle('hidden',admin);
+  if(admin){ const unlocked=sessionStorage.getItem('itaitiva_admin')==='1';
+    document.getElementById('gate').classList.toggle('hidden',unlocked);
+    document.getElementById('adminBody').classList.toggle('hidden',!unlocked);
+    if(unlocked) renderAdmin(); else document.getElementById('gatePass').focus();
   }
 }
-function cycleTrack(){ trackIdx=(trackIdx+1)%DEMO_TRACKS.length; setTrack(trackIdx); }
+window.addEventListener('hashchange',route);
 
-/* ---------- Render inicial ---------- */
-setTrack(0);
-histTimer=setInterval(cycleTrack,18000);
-document.getElementById('schedule').innerHTML=SCHEDULE.map((s,i)=>
-  `<div class="row"><div class="when">${s.time}</div>
-   <div><div class="show">${s.show}</div><div class="host">${s.host}</div></div>
-   ${i===3?'<span class="now-tag">NO AR</span>':''}</div>`).join('');
+/* ---------- Eventos admin ---------- */
+document.getElementById('gateBtn').onclick=()=>{
+  if(document.getElementById('gatePass').value===ADMIN_PASS){ sessionStorage.setItem('itaitiva_admin','1'); route(); }
+  else document.getElementById('gateErr').style.display='block';
+};
+document.getElementById('gatePass').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('gateBtn').click(); });
 
-let base=137;
-function tickListeners(){ base+=Math.round((Math.random()-.45)*6); base=Math.max(80,base);
-  document.getElementById('listeners').textContent=base; }
-tickListeners(); setInterval(tickListeners,4000);
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active'); document.querySelector(`.panel[data-panel="${t.dataset.p}"]`).classList.add('active');
+});
+document.querySelectorAll('#djMode button').forEach(b=>b.onclick=()=>{ STATE.autodj.mode=b.dataset.m;
+  document.querySelectorAll('#djMode button').forEach(x=>x.classList.toggle('on',x===b)); });
 
-/* ---------- Eventos ---------- */
+document.getElementById('adminBody').addEventListener('click',e=>{
+  const t=e.target; const d=t.dataset;
+  if(d.up!==undefined){ const i=+d.up; if(i>0){ const a=STATE.autodj.tracks; [a[i-1],a[i]]=[a[i],a[i-1]]; renderAdmin(); } }
+  if(d.down!==undefined){ const i=+d.down; const a=STATE.autodj.tracks; if(i<a.length-1){ [a[i+1],a[i]]=[a[i],a[i+1]]; renderAdmin(); } }
+  if(d.deltrack!==undefined){ STATE.autodj.tracks.splice(+d.deltrack,1); renderAdmin(); }
+  if(d.delad!==undefined){ STATE.ads.items.splice(+d.delad,1); renderAdmin(); }
+  if(d.delprog!==undefined){ STATE.schedule.splice(+d.delprog,1); renderAdmin(); }
+  if(d.live!==undefined){ const i=+d.live; STATE.schedule.forEach((s,j)=>s.live=(j===i?!s.live:false)); renderAdmin(); }
+});
+document.getElementById('addTrack').onclick=()=>{ const t=val('newTrackT'),a=val('newTrackA');
+  if(!t)return; STATE.autodj.tracks.push({t, a:a||'—'}); clear('newTrackT','newTrackA'); renderAdmin(); };
+document.getElementById('addAd').onclick=()=>{ const l=val('newAd'); if(!l)return; STATE.ads.items.push({label:l}); clear('newAd'); renderAdmin(); };
+document.getElementById('addProg').onclick=()=>{ const time=val('newProgTime'),show=val('newProgShow'),host=val('newProgHost');
+  if(!time||!show)return; STATE.schedule.push({time,show,host:host||'—',live:false}); clear('newProgTime','newProgShow','newProgHost'); renderAdmin(); };
+
+document.getElementById('saveBtn').onclick=()=>{
+  STATE.ads.everySongs=Math.max(0,+val('adEvery')||0);
+  STATE.radio.name=val('rName')||'Rádio Itaitiva';
+  STATE.radio.tagline=val('rTag'); STATE.radio.bitrate=val('rBitrate')||'128 kbps';
+  STATE.stream.streamUrl=val('rStream'); STATE.stream.nowPlayingApi=val('rApi');
+  STATE.social.instagram=val('sInsta')||'#'; STATE.social.whatsapp=val('sZap')||'#'; STATE.social.youtube=val('sYt')||'#';
+  save(); renderPublic();
+  const f=document.getElementById('savedFlash'); f.classList.add('show'); setTimeout(()=>f.classList.remove('show'),1800);
+};
+document.getElementById('resetBtn').onclick=()=>{ STATE=structuredClone(DEFAULT_STATE); save(); renderAdmin(); renderPublic(); };
+function val(id){return document.getElementById(id).value.trim();}
+function clear(...ids){ids.forEach(i=>document.getElementById(i).value='');}
+
+/* ---------- Eventos player ---------- */
 document.getElementById('playBtn').onclick=toggle;
 document.getElementById('playBtn2').onclick=toggle;
 document.getElementById('vol').oninput=e=>setVolume(e.target.value);
 let lastVol=80;
-document.getElementById('muteBtn').onclick=()=>{
-  const v=document.getElementById('vol');
-  if(+v.value>0){lastVol=v.value;v.value=0;}else{v.value=lastVol;}
-  setVolume(v.value);
-};
-document.getElementById('reqForm').onsubmit=e=>{
-  e.preventDefault();
-  document.getElementById('reqOk').style.display='block';
-  e.target.reset();
-  setTimeout(()=>document.getElementById('reqOk').style.display='none',4000);
-};
+document.getElementById('muteBtn').onclick=()=>{ const v=document.getElementById('vol');
+  if(+v.value>0){lastVol=v.value;v.value=0;}else{v.value=lastVol;} setVolume(v.value); };
+document.getElementById('reqForm').onsubmit=e=>{ e.preventDefault();
+  document.getElementById('reqOk').style.display='block'; e.target.reset();
+  setTimeout(()=>document.getElementById('reqOk').style.display='none',4000); };
+
+/* ---------- Boot ---------- */
+renderPublic();
+advance(true);
+histTimer=setInterval(()=>advance(false),16000);
+let base=137;
+setInterval(()=>{ base+=Math.round((Math.random()-.45)*6); base=Math.max(80,base);
+  document.getElementById('listeners').textContent=base; },4000);
+document.getElementById('listeners').textContent=base;
+route();
 </script>
 </body>
 </html>
