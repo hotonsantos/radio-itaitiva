@@ -46,6 +46,7 @@ async function ensureInit(env){
     await env.DB.exec("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, title TEXT NOT NULL, whentxt TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '', descr TEXT NOT NULL DEFAULT '', ord INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS news (id TEXT PRIMARY KEY, category TEXT NOT NULL DEFAULT 'mundo', title TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', img TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', featured INTEGER NOT NULL DEFAULT 0, author TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS presence (sid TEXT PRIMARY KEY, at INTEGER NOT NULL, playing INTEGER NOT NULL DEFAULT 0)");
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', msg TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
     try { await env.DB.exec("ALTER TABLE news ADD COLUMN author TEXT NOT NULL DEFAULT ''"); } catch(e){ /* coluna já existe */ }
     // seed admin
     const u = await env.DB.prepare("SELECT COUNT(*) c FROM users").first();
@@ -279,6 +280,21 @@ async function api(request, env, url){
     }catch(e){}
     return json({ online, playing: playingN });
   }
+  if(p==="/api/request" && method==="POST"){
+    // pedido de música / alô do ouvinte (público)
+    const b = await request.json().catch(()=>({}));
+    const name = (b.name||"").toString().trim().slice(0,40);
+    const msg  = (b.msg||"").toString().trim().slice(0,160);
+    if(!msg) return json({ error:"Escreva o pedido" }, 400);
+    // trava simples anti-flood: no máximo ~300 pedidos pendentes guardados
+    try{
+      const c = await env.DB.prepare("SELECT COUNT(*) n FROM requests WHERE done=0").first();
+      if(c && c.n > 300) return json({ ok:true }); // descarta silenciosamente se estourar
+    }catch(e){}
+    await env.DB.prepare("INSERT INTO requests (id,name,msg,done,created_at) VALUES (?,?,?,0,?)")
+      .bind(uid(), name, msg, Date.now()).run();
+    return json({ ok:true });
+  }
   if(p==="/api/youtube" && method==="GET"){
     const st = await getState(env);
     const srcRaw = (st.social && st.social.youtube) ? st.social.youtube : "";
@@ -449,6 +465,25 @@ async function api(request, env, url){
   }
   if(p.startsWith("/api/event/") && method==="DELETE"){
     await env.DB.prepare("DELETE FROM events WHERE id=?").bind(p.slice("/api/event/".length)).run();
+    return json({ ok:true });
+  }
+  if(p==="/api/requests" && method==="GET"){
+    const rows = (await env.DB.prepare("SELECT id,name,msg,done,created_at FROM requests ORDER BY done ASC, created_at DESC LIMIT 300").all()).results || [];
+    const pend = await env.DB.prepare("SELECT COUNT(*) n FROM requests WHERE done=0").first();
+    return json({ requests: rows, pending: (pend?pend.n:0) });
+  }
+  if(p==="/api/request/done" && method==="POST"){
+    const b = await request.json().catch(()=>({}));
+    const v = b.done ? 1 : 0;
+    await env.DB.prepare("UPDATE requests SET done=? WHERE id=?").bind(v, (b.id||"")).run();
+    return json({ ok:true });
+  }
+  if(p==="/api/requests/clear-done" && method==="POST"){
+    await env.DB.prepare("DELETE FROM requests WHERE done=1").run();
+    return json({ ok:true });
+  }
+  if(p.startsWith("/api/request/") && method==="DELETE"){
+    await env.DB.prepare("DELETE FROM requests WHERE id=?").bind(p.slice("/api/request/".length)).run();
     return json({ ok:true });
   }
   // --- notícias ---

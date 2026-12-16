@@ -2,7 +2,7 @@
 
 > Documento vivo de contexto. Serve para **retomar o trabalho do zero** caso o chat feche
 > ou o PC desligue. Atualizar sempre que algo importante mudar.
-> Última atualização: **16/12/2026** — build atual **cloud-v23**.
+> Última atualização: **16/12/2026** — build atual **cloud-v24**.
 
 ---
 
@@ -90,12 +90,16 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
 - **Ouvintes reais**: contador "conectados agora" é **presença real** via heartbeat
   (`/api/ping`, tabela `presence`), não mais número simulado. Conta abas abertas nos últimos 45s
   e separa quem está de fato com o áudio tocando (`playing`).
+- **Pedidos de música / alô**: o formulário "Mande seu alô / pedido" da home salva no banco
+  (tabela `requests`, `POST /api/request` público). No Admin, aba **📨 Pedidos** lista tudo com
+  badge de pendentes; dá para **marcar como lido** e **excluir**, e "Limpar os lidos" em massa.
 - **Página de créditos** das músicas (licenças/atribuições).
 
 ## 7. Tabelas do banco (D1)
 `tracks` (id, kind[music/ad], title, artist, r2key, duration, ord, license, credit, **program**, created_at),
 `settings` (k,v — guarda o "state": rádio, autodj, ads, schedule, social, liveProgram, ytcache),
-`users` (u,h,role), `sessions` (token,u,expires), `banners`, `events`, `news`, `presence` (sid,at,playing).
+`users` (u,h,role), `sessions` (token,u,expires), `banners`, `events`, `news`, `presence` (sid,at,playing),
+`requests` (id,name,msg,done,created_at — pedidos dos ouvintes).
 
 ## 8. ⚠️ Incidentes e lições
 - **16/12/2026 — perda da tabela `tracks`**: durante testes, as 9 músicas sumiram do banco
@@ -111,6 +115,7 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
 - **v22** — Ouvintes reais (presença por heartbeat) no lugar do número simulado.
 - **v23** — Correção de corrida: ao entrar pela intro com o worker "frio", tocava o som de
   demonstração sintetizado; agora sempre toca a **música real** sincronizada.
+- **v24** — Pedidos de música: formulário da home passa a salvar no banco e aba 📨 Pedidos no Admin.
 
 ## 10. Ideias / pendências abertas
 - (Opção) Rótulo mostrar **"ouvindo agora"** (só quem está com som tocando) em vez de "conectados".
