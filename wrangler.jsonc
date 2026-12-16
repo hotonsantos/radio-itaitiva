@@ -1,7 +1,7 @@
 {
-  // Configuração do Worker da Rádio Itaitiva (site + API + banco + áudios)
+  // Configuração do Worker da HSP Rádio (site + API + banco + áudios)
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "radio-itaitiva",
+  "name": "hsp-radio",
   "main": "src/worker.js",
   "compatibility_date": "2024-11-06",
   "compatibility_flags": ["nodejs_compat"],
