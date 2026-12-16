@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v22 -->
+<!-- build: cloud-v23 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -896,6 +896,7 @@ function hideErr(id){ const e=document.getElementById(id); if(e){e.style.display
 
 /* ========================= MODO NUVEM (Cloudflare) ========================= */
 let CLOUD=false, TK=sessionStorage.getItem('itaitiva_token')||'', usersCache=[], BANNERS=[], EVENTS=[], NEWS=[], newsCat='all', editingNewsId=null;
+let cloudResolved=false, _cloudReadyR; const cloudReady=new Promise(r=>{ _cloudReadyR=r; });
 const NEWS_CATS=[
   {k:'policial',label:'Ocorrências Policiais'},
   {k:'anhanguera',label:'Anhanguera'},
@@ -1153,11 +1154,21 @@ function setVolume(v){
   if(CLOUD){ if(!player) player=document.getElementById('player'); player.volume=Math.max(0,Math.min(1,v/100)); }
   else if(master){ master.gain.value=(v/100)*0.9; }
 }
+function startCloudAudio(){ if(!player) player=document.getElementById('player');
+  player.volume=Math.max(0,Math.min(1,(+document.getElementById('vol').value)/100));
+  cloudTick(true); cloudViz(); }
+function startDemoAudio(){ ensureCtx(); audioCtx.resume(); startSynth(); loop(); }
 function play(){ playing=true; body.classList.remove('paused'); setIcons(true);
-  if(CLOUD){ if(!player) player=document.getElementById('player');
-    player.volume=Math.max(0,Math.min(1,(+document.getElementById('vol').value)/100));
-    cloudTick(true); cloudViz(); }
-  else { ensureCtx(); audioCtx.resume(); startSynth(); loop(); } }
+  if(!player) player=document.getElementById('player');
+  if(CLOUD){ startCloudAudio(); }
+  else if(cloudResolved){ startDemoAudio(); }
+  else {
+    // nuvem ainda não confirmada (1ª visita com worker "acordando"):
+    // destrava o <audio> dentro do gesto do clique e espera a detecção antes de escolher a fonte
+    try{ player.play().catch(()=>{}); }catch(e){}
+    cloudViz();
+    cloudReady.then(()=>{ if(!playing) return; if(CLOUD) startCloudAudio(); else startDemoAudio(); });
+  } }
 function pause(){ playing=false; body.classList.add('paused'); setIcons(false);
   if(CLOUD){ if(player) player.pause(); } else { stopSynth(); } }
 /* visualizador do modo nuvem (independente do Web Audio) */
@@ -1820,6 +1831,7 @@ function introLoop(){
     await ensureAuth(); renderPublic(); advance(true);
     histTimer=setInterval(()=>advance(false),16000);
   }
+  cloudResolved=true; try{ _cloudReadyR(); }catch(e){}
   // ouvintes reais: cada aba manda um heartbeat e recebe quantos estão conectados agora
   const listenersEl=document.getElementById('listeners');
   let SID=''; try{ SID=sessionStorage.getItem('rsid')||''; if(!SID){ SID='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); sessionStorage.setItem('rsid',SID); } }catch(e){ SID='s'+Math.random().toString(36).slice(2,10); }
