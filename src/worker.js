@@ -41,6 +41,7 @@ function ensureInit(env){
     await env.DB.exec("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, u TEXT NOT NULL, expires INTEGER NOT NULL)");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS banners (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', slot TEXT NOT NULL DEFAULT 'destaque', img TEXT NOT NULL, ord INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, title TEXT NOT NULL, whentxt TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '', descr TEXT NOT NULL DEFAULT '', ord INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS news (id TEXT PRIMARY KEY, category TEXT NOT NULL DEFAULT 'mundo', title TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', img TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', featured INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
     // seed admin
     const u = await env.DB.prepare("SELECT COUNT(*) c FROM users").first();
     if(!u || !u.c){
@@ -149,7 +150,8 @@ async function api(request, env, url){
     const tracks = await listTracks(env);
     const banners = (await env.DB.prepare("SELECT id,title,link,slot,ord FROM banners WHERE active=1 ORDER BY slot, ord, created_at").all()).results || [];
     const events  = (await env.DB.prepare("SELECT id,title,whentxt,place,descr,ord FROM events ORDER BY ord, created_at").all()).results || [];
-    return json({ ...st, tracks, banners, events, cloud:true });
+    const news    = (await env.DB.prepare("SELECT id,category,title,summary,body,img,link,featured,created_at FROM news ORDER BY created_at DESC LIMIT 60").all()).results || [];
+    return json({ ...st, tracks, banners, events, news, cloud:true });
   }
   if(p==="/api/nowplaying" && method==="GET"){
     return json(await nowPlaying(env));
@@ -298,6 +300,33 @@ async function api(request, env, url){
   }
   if(p.startsWith("/api/event/") && method==="DELETE"){
     await env.DB.prepare("DELETE FROM events WHERE id=?").bind(p.slice("/api/event/".length)).run();
+    return json({ ok:true });
+  }
+  // --- notícias ---
+  if(p==="/api/news" && method==="POST"){
+    const form = await request.formData();
+    const title = (form.get("title")||"").toString().trim().slice(0,200);
+    if(!title) return json({ error:"Informe o título da notícia" }, 400);
+    const CATS = ["policial","anhanguera","esporte","politica","goias","economia","saude","mundo"];
+    const category = CATS.includes((form.get("category")||"").toString()) ? form.get("category").toString() : "mundo";
+    const summary = (form.get("summary")||"").toString().slice(0,400);
+    const body = (form.get("body")||"").toString().slice(0,8000);
+    const link = (form.get("link")||"").toString().slice(0,400);
+    const featured = form.get("featured")==="1" ? 1 : 0;
+    const id = uid(); let imgkey = "";
+    const file = form.get("file");
+    if(file && typeof file!=="string"){
+      imgkey = `img/news-${id}`;
+      await env.AUDIO.put(imgkey, await file.arrayBuffer(), { httpMetadata:{ contentType:file.type||"image/jpeg" } });
+    }
+    await env.DB.prepare("INSERT INTO news (id,category,title,summary,body,img,link,featured,created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+      .bind(id, category, title, summary, body, imgkey, link, featured, Date.now()).run();
+    return json({ ok:true, id });
+  }
+  if(p.startsWith("/api/news/") && method==="DELETE"){
+    const id = p.slice("/api/news/".length);
+    const row = await env.DB.prepare("SELECT img FROM news WHERE id=?").bind(id).first();
+    if(row){ if(row.img) await env.AUDIO.delete(row.img); await env.DB.prepare("DELETE FROM news WHERE id=?").bind(id).run(); }
     return json({ ok:true });
   }
 

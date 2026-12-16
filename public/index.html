@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v7 -->
+<!-- build: cloud-v8 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -161,6 +161,26 @@
   .userwrap{margin-bottom:8px}
   .userwrap .listcard{margin-bottom:0}
   .usereditor{border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;padding:12px;background:var(--lime-soft)}
+  .newsnav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .newsnav button{border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:13px;padding:7px 14px;border-radius:999px;cursor:pointer;transition:.15s}
+  .newsnav button:hover{border-color:var(--green)}
+  .newsnav button.on{background:var(--green);color:#fff;border-color:var(--green)}
+  .newsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .newscard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer;display:flex;flex-direction:column;transition:.15s}
+  .newscard:hover{box-shadow:0 6px 18px rgba(23,24,62,.12);transform:translateY(-2px)}
+  .newscard .thumb{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--lime-soft)}
+  .newscard .nc-body{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .nc-cat{align-self:flex-start;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#fff;background:var(--green);padding:3px 9px;border-radius:999px}
+  .nc-title{font-weight:700;color:var(--navy);line-height:1.25;font-size:15px}
+  .nc-sum{font-size:12.5px;color:var(--txt-dim);line-height:1.35}
+  .nc-date{font-size:11px;color:var(--txt-dim);margin-top:auto}
+  .newsmodal{position:fixed;inset:0;background:rgba(23,24,62,.6);display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;z-index:200;overflow-y:auto}
+  .newsmodal-box{background:#fff;border-radius:16px;max-width:680px;width:100%;position:relative;overflow:hidden}
+  .newsmodal-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:16px;cursor:pointer;z-index:2}
+  .nm-img{width:100%;max-height:340px;object-fit:cover;display:block;background:var(--lime-soft)}
+  .nm-pad{padding:22px}
+  .nm-pad h1{font-family:'Sora';font-size:22px;color:var(--navy);margin:8px 0 6px}
+  .nm-body{color:#333;line-height:1.6;white-space:pre-wrap;margin-top:10px}
   body:not(.cloud) .cloud-only{display:none!important}
   body.cloud .demo-only{display:none!important}
   .cloudbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--green-d);background:var(--lime-soft);border:1px solid var(--green);padding:4px 10px;border-radius:20px;margin-left:10px}
@@ -258,6 +278,12 @@
       <div id="eventsList"></div>
     </section>
 
+    <section id="newsSec" class="card hidden" style="margin-top:20px">
+      <h2 class="sec">📰 Notícias</h2>
+      <div class="newsnav" id="newsNav"></div>
+      <div class="newsgrid" id="newsList"></div>
+    </section>
+
     <div id="sponsors" class="sponsors hidden">
       <div class="lbl2">Publicidade • Patrocinadores</div>
       <div class="logos" id="sponsorsList"></div>
@@ -283,6 +309,14 @@
         <div id="credStats" class="credstats"></div>
         <div id="creditosList" style="margin-top:18px"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal de leitura da notícia -->
+  <div id="newsModal" class="newsmodal hidden">
+    <div class="newsmodal-box">
+      <button id="newsModalClose" class="newsmodal-close" aria-label="Fechar">✕</button>
+      <div id="newsModalBody"></div>
     </div>
   </div>
 
@@ -325,6 +359,7 @@
         <div class="tab" data-p="prog">🗓 Programação</div>
         <div class="tab cloud-only" data-p="banners">🖼 Banners</div>
         <div class="tab cloud-only" data-p="events">📅 Eventos</div>
+        <div class="tab cloud-only" data-p="news">📰 Notícias</div>
         <div class="tab" data-p="radio">📡 Rádio & Stream</div>
         <div class="tab" data-p="social">🔗 Redes</div>
         <div class="tab" data-p="users">👤 Usuários</div>
@@ -479,6 +514,37 @@
         </div>
       </div>
 
+      <!-- NEWS -->
+      <div class="panel cloud-only" data-panel="news">
+        <div class="card">
+          <h2 class="sec">📰 Publicar notícia</h2>
+          <p class="small">As notícias aparecem na seção "Notícias" da tela principal, com as abas de categoria.</p>
+          <div class="two">
+            <div><span class="lbl">Categoria</span>
+              <select class="field" id="nwCat">
+                <option value="policial">Ocorrências Policiais</option>
+                <option value="anhanguera">Anhanguera</option>
+                <option value="esporte">Esporte</option>
+                <option value="politica">Política</option>
+                <option value="goias">Goiás e Região</option>
+                <option value="economia">Economia</option>
+                <option value="saude">Saúde</option>
+                <option value="mundo">Mundo</option>
+              </select>
+            </div>
+            <div><span class="lbl">Foto (opcional)</span><input class="field" id="nwFile" type="file" accept="image/*"></div>
+          </div>
+          <span class="lbl">Título</span><input class="field" id="nwTitle" placeholder="Título da notícia" maxlength="200">
+          <span class="lbl">Resumo (aparece no card)</span><input class="field" id="nwSummary" placeholder="Uma frase curta de chamada" maxlength="400">
+          <span class="lbl">Texto completo</span><textarea class="field" id="nwBody" rows="6" placeholder="Escreva a matéria aqui…" style="resize:vertical"></textarea>
+          <span class="lbl">Link externo (opcional)</span><input class="field" id="nwLink" placeholder="https:// (fonte ou matéria completa)" maxlength="400">
+          <label style="display:flex;align-items:center;gap:8px;margin:10px 0;cursor:pointer"><input type="checkbox" id="nwFeatured"> <span class="small">Marcar como destaque</span></label>
+          <button class="btn" id="addNews" style="width:auto;padding:12px 24px">+ Publicar notícia</button>
+          <div class="small" id="nwMsg"></div>
+          <div id="newsAdminList" style="margin-top:18px"></div>
+        </div>
+      </div>
+
       <!-- USERS -->
       <div class="panel" data-panel="users">
         <div class="card">
@@ -554,7 +620,19 @@ function showErr(id,msg){ const e=document.getElementById(id); e.textContent=msg
 function hideErr(id){ const e=document.getElementById(id); if(e){e.style.display='none';} }
 
 /* ========================= MODO NUVEM (Cloudflare) ========================= */
-let CLOUD=false, TK=sessionStorage.getItem('itaitiva_token')||'', usersCache=[], BANNERS=[], EVENTS=[];
+let CLOUD=false, TK=sessionStorage.getItem('itaitiva_token')||'', usersCache=[], BANNERS=[], EVENTS=[], NEWS=[], newsCat='all';
+const NEWS_CATS=[
+  {k:'policial',label:'Ocorrências Policiais'},
+  {k:'anhanguera',label:'Anhanguera'},
+  {k:'esporte',label:'Esporte'},
+  {k:'politica',label:'Política'},
+  {k:'goias',label:'Goiás e Região'},
+  {k:'economia',label:'Economia'},
+  {k:'saude',label:'Saúde'},
+  {k:'mundo',label:'Mundo'},
+];
+const catLabel=k=>(NEWS_CATS.find(c=>c.k===k)||{label:'Notícia'}).label;
+function fmtDate(ts){ try{ return new Date(ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'}); }catch(e){ return ''; } }
 const jhead=()=>({'content-type':'application/json','Authorization':'Bearer '+TK});
 const API={
   state:()=>fetch('/api/state').then(r=>r.json()),
@@ -573,10 +651,10 @@ function hydrate(st){
   STATE.social = st.social || {instagram:'',whatsapp:'',youtube:''};
   STATE.autodj.tracks = ((st.tracks&&st.tracks.music)||[]).map(t=>({id:t.id,t:t.title,a:t.artist,duration:t.duration,license:t.license||'cc',credit:t.credit||''}));
   STATE.ads.items = ((st.tracks&&st.tracks.ads)||[]).map(t=>({id:t.id,label:t.title,duration:t.duration}));
-  BANNERS = st.banners||[]; EVENTS = st.events||[];
+  BANNERS = st.banners||[]; EVENTS = st.events||[]; NEWS = st.news||[];
 }
-async function reloadState(){ try{ const st=await API.state(); hydrate(st); renderPublic(); renderBanners(); renderEvents();
-  if(location.hash==='#admin' && currentUser()){ renderAdmin(); renderBannerAdmin(); renderEventAdmin(); } }catch(e){} }
+async function reloadState(){ try{ const st=await API.state(); hydrate(st); renderPublic(); renderBanners(); renderEvents(); renderNews();
+  if(location.hash==='#admin' && currentUser()){ renderAdmin(); renderBannerAdmin(); renderEventAdmin(); renderNewsAdmin(); } }catch(e){} }
 async function loadUsers(){ try{ const r=await API.get('/api/users'); usersCache=r.users||[]; renderUsers(); }catch(e){} }
 function saveOrder(){ API.post('/api/reorder',{ids:STATE.autodj.tracks.map(t=>t.id)}); }
 function saveSettings(){ return API.post('/api/settings',{radio:STATE.radio,autodj:{mode:STATE.autodj.mode},ads:{everySongs:STATE.ads.everySongs},schedule:STATE.schedule,social:STATE.social}); }
@@ -596,6 +674,50 @@ function renderEvents(){
   if(EVENTS.length){ sec.classList.remove('hidden');
     el.innerHTML=EVENTS.map(e=>`<div class="ev"><div class="t">${esc(e.title)}</div>${(e.whentxt||e.place)?`<div class="meta">${esc(e.whentxt)}${(e.whentxt&&e.place)?' • ':''}${esc(e.place)}</div>`:''}${e.descr?`<div class="ds">${esc(e.descr)}</div>`:''}</div>`).join(''); }
   else sec.classList.add('hidden');
+}
+/* ---- notícias (público) ---- */
+function renderNews(){
+  const sec=document.getElementById('newsSec'); if(!sec) return;
+  if(!NEWS.length){ sec.classList.add('hidden'); return; }
+  sec.classList.remove('hidden');
+  // barra de categorias — só mostra as que têm notícia
+  const present=new Set(NEWS.map(n=>n.category));
+  const cats=[{k:'all',label:'Últimas Notícias'}].concat(NEWS_CATS.filter(c=>present.has(c.k)));
+  if(newsCat!=='all' && !present.has(newsCat)) newsCat='all';
+  document.getElementById('newsNav').innerHTML=cats.map(c=>
+    `<button data-newscat="${c.k}" class="${c.k===newsCat?'on':''}">${esc(c.label)}</button>`).join('');
+  const list=(newsCat==='all')?NEWS:NEWS.filter(n=>n.category===newsCat);
+  document.getElementById('newsList').innerHTML=list.map(n=>`
+    <div class="newscard" data-opennews="${esc(n.id)}">
+      ${n.img?`<img class="thumb" src="/${esc(n.img)}" alt="${esc(n.title)}">`:''}
+      <div class="nc-body">
+        <span class="nc-cat">${esc(catLabel(n.category))}</span>
+        <div class="nc-title">${esc(n.title)}</div>
+        ${n.summary?`<div class="nc-sum">${esc(n.summary)}</div>`:''}
+        <div class="nc-date">${fmtDate(n.created_at)}</div>
+      </div>
+    </div>`).join('') || '<p class="small">Sem notícias nesta categoria.</p>';
+}
+function openNews(id){
+  const n=NEWS.find(x=>x.id===id); if(!n) return;
+  document.getElementById('newsModalBody').innerHTML=`
+    ${n.img?`<img class="nm-img" src="/${esc(n.img)}" alt="${esc(n.title)}">`:''}
+    <div class="nm-pad">
+      <span class="nc-cat">${esc(catLabel(n.category))}</span>
+      <h1>${esc(n.title)}</h1>
+      <div class="nc-date">${fmtDate(n.created_at)}</div>
+      ${n.summary?`<p class="nc-sum" style="font-size:14px;margin-top:10px">${esc(n.summary)}</p>`:''}
+      ${n.body?`<div class="nm-body">${esc(n.body)}</div>`:''}
+      ${n.link?`<p style="margin-top:16px"><a href="${esc(n.link)}" target="_blank" rel="noopener" style="color:var(--green-d);font-weight:700">Ler matéria completa / fonte →</a></p>`:''}
+    </div>`;
+  document.getElementById('newsModal').classList.remove('hidden');
+}
+function closeNews(){ document.getElementById('newsModal').classList.add('hidden'); }
+function renderNewsAdmin(){ const el=document.getElementById('newsAdminList'); if(!el) return;
+  el.innerHTML=NEWS.map(n=>`<div class="listcard">
+      ${n.img?`<img class="bthumb" src="/${esc(n.img)}" alt="">`:'<div class="num">📰</div>'}
+      <div class="body"><div class="tt">${esc(n.title)}</div><div class="ss"><span class="slot-tag">${esc(catLabel(n.category))}</span> ${fmtDate(n.created_at)}${n.featured?' • ⭐ destaque':''}</div></div>
+      <button class="iconbtn del" data-delnews="${esc(n.id)}" title="Remover">✕</button></div>`).join('') || '<p class="small">Nenhuma notícia publicada ainda.</p>';
 }
 /* ---- render admin (banners + eventos) ---- */
 function renderBannerAdmin(){ const el=document.getElementById('bannerList'); if(!el) return;
@@ -763,7 +885,15 @@ function renderPublic(){
     youtube:'<path d="M23 12s0-3.5-.4-5.1a2.6 2.6 0 0 0-1.8-1.8C19.1 4.6 12 4.6 12 4.6s-7.1 0-8.8.5A2.6 2.6 0 0 0 1.4 6.9C1 8.5 1 12 1 12s0 3.5.4 5.1a2.6 2.6 0 0 0 1.8 1.8c1.7.5 8.8.5 8.8.5s7.1 0 8.8-.5a2.6 2.6 0 0 0 1.8-1.8C23 15.5 23 12 23 12zM9.8 15.3V8.7l5.7 3.3z"/>'};
   document.getElementById('socials').innerHTML=Object.entries(STATE.social).map(([k,v])=>
     v?`<a href="${esc(v)}" target="_blank" rel="noopener" aria-label="${k}"><svg viewBox="0 0 24 24" fill="${k==='instagram'?'none':'currentColor'}" stroke="${k==='instagram'?'currentColor':'none'}" stroke-width="2">${ic[k]}</svg></a>`:'').join('');
+  renderNews();
 }
+/* ---------- Notícias: cliques (view pública) ---------- */
+document.addEventListener('click',e=>{
+  const nc=e.target.closest('[data-newscat]'); if(nc){ newsCat=nc.dataset.newscat; renderNews(); return; }
+  const op=e.target.closest('[data-opennews]'); if(op){ openNews(op.dataset.opennews); return; }
+  if(e.target.id==='newsModalClose' || e.target.id==='newsModal'){ closeNews(); }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeNews(); });
 
 /* ---------- ADMIN ---------- */
 const LIC_INFO = {
@@ -864,7 +994,7 @@ function route(){
   if(admin){ const unlocked=!!currentUser();
     document.getElementById('gate').classList.toggle('hidden',unlocked);
     document.getElementById('adminBody').classList.toggle('hidden',!unlocked);
-    if(unlocked){ renderAdmin(); renderUsers(); if(CLOUD){ renderBannerAdmin(); renderEventAdmin(); } } else document.getElementById('gateUser').focus();
+    if(unlocked){ renderAdmin(); renderUsers(); if(CLOUD){ renderBannerAdmin(); renderEventAdmin(); renderNewsAdmin(); } } else document.getElementById('gateUser').focus();
   }
 }
 window.addEventListener('hashchange',route);
@@ -969,6 +1099,7 @@ document.getElementById('adminBody').addEventListener('click',async e=>{
   if(d.deluser!==undefined){ if(CLOUD){ if(decodeURIComponent(d.deluser).toLowerCase()==='admin') return; await API.del('/api/users/'+d.deluser); await loadUsers(); } else { if(AUTH.users[+d.deluser] && (AUTH.users[+d.deluser].u||'').toLowerCase()==='admin') return; if(AUTH.users.length>1){ AUTH.users.splice(+d.deluser,1); saveAuth(); renderUsers(); } } }
   if(d.delbanner!==undefined){ await API.del('/api/banner/'+d.delbanner); await reloadState(); }
   if(d.delevent!==undefined){ await API.del('/api/event/'+d.delevent); await reloadState(); }
+  if(d.delnews!==undefined){ await API.del('/api/news/'+d.delnews); await reloadState(); }
   if(d.edituser!==undefined){ const ed=document.getElementById('ued-'+d.edituser); if(ed) ed.classList.toggle('hidden'); }
   if(d.saveuser!==undefined){ const i=d.saveuser;
     const role=document.querySelector(`[data-erole="${i}"]`)?.value;
@@ -1048,6 +1179,23 @@ document.getElementById('addEvent').onclick=async ()=>{
   const {ok,data}=await API.post('/api/event',{title,whentxt:val('evWhen'),place:val('evPlace'),descr:val('evDescr')});
   if(ok){ ['evTitle','evWhen','evPlace','evDescr'].forEach(i=>document.getElementById(i).value=''); msg.textContent='✓ Evento adicionado!'; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
   else msg.textContent='Erro: '+(data.error||'falha');
+};
+document.getElementById('addNews').onclick=async ()=>{
+  const msg=document.getElementById('nwMsg'); const title=val('nwTitle');
+  if(!title){ msg.style.color='#c0392b'; msg.textContent='Informe o título.'; return; }
+  msg.style.color=''; msg.textContent='Publicando…';
+  const fd=new FormData();
+  fd.append('category',document.getElementById('nwCat').value);
+  fd.append('title',title);
+  fd.append('summary',val('nwSummary'));
+  fd.append('body',document.getElementById('nwBody').value.trim());
+  fd.append('link',val('nwLink'));
+  fd.append('featured',document.getElementById('nwFeatured').checked?'1':'0');
+  const f=document.getElementById('nwFile').files[0]; if(f) fd.append('file',f);
+  const {ok,data}=await API.uploadTo('/api/news',fd);
+  if(ok){ ['nwTitle','nwSummary','nwBody','nwLink','nwFile'].forEach(i=>document.getElementById(i).value=''); document.getElementById('nwFeatured').checked=false;
+    msg.style.color='var(--green-d)'; msg.textContent='✓ Notícia publicada!'; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
+  else { msg.style.color='#c0392b'; msg.textContent='Erro: '+(data.error||'falha'); }
 };
 
 /* ---------- Eventos player ---------- */
