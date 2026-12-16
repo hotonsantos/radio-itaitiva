@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v19 -->
+<!-- build: cloud-v20 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -279,6 +279,15 @@
   .iggrid a:hover img{transform:scale(1.07)}
   .feed-cta{display:inline-block;margin-top:13px;font-size:12.5px;font-weight:700;color:var(--green-d);text-decoration:none}
   .feed-cta:hover{text-decoration:underline}
+  /* sequência de programas (playlist por programa) */
+  .onair-bar{background:var(--lime-soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13.5px;color:var(--txt)}
+  .onair-bar b{color:var(--green-d)}
+  .seqbox{margin:-6px 0 12px;padding:0 0 0 2px}
+  .seqinner{background:#f6faf1;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .seqlist{display:grid;gap:7px}
+  .pickwrap{display:flex;flex-wrap:wrap;gap:7px;max-height:220px;overflow:auto;padding:4px;border:1px dashed var(--line);border-radius:10px;background:#fff}
+  .pickbtn{font-family:inherit;font-size:12px;font-weight:600;color:var(--txt);background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 11px;cursor:pointer;transition:.15s;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pickbtn:hover{border-color:var(--green);background:var(--lime-soft);color:var(--green-d)}
 
   .gate{max-width:380px;margin:60px auto;text-align:center}
   .gate .logo-chip{margin-bottom:20px}
@@ -676,7 +685,7 @@
       <div class="panel" data-panel="prog">
         <div class="card">
           <h2 class="sec">Grade de programação</h2>
-          <p class="small">Horários mostrados no site. Marque "no ar" no programa que está acontecendo agora.</p>
+          <p class="small">Crie um programa com horário e monte a <b>sequência própria</b> dele (🎵 músicas + 📢 propagandas). Clique em <b>▶ Entrar no ar</b> para a rádio tocar essa sequência em loop, saindo do AutoDJ. Clique em <b>⏻ Voltar ao AutoDJ</b> para retomar a seleção automática.</p>
           <div id="progList" style="margin-top:12px"></div>
           <div class="addrow" style="flex-wrap:wrap">
             <input class="field" id="newProgTime" placeholder="Horário (ex.: 14h)" style="max-width:150px">
@@ -908,7 +917,8 @@ function hydrate(st){
   STATE.radio = st.radio || STATE.radio;
   STATE.autodj.mode = (st.autodj&&st.autodj.mode) || 'sequencial';
   STATE.ads.everySongs = (st.ads&&st.ads.everySongs!=null) ? st.ads.everySongs : 3;
-  STATE.schedule = st.schedule || [];
+  STATE.schedule = (st.schedule||[]).map(s=>({ ...s, id:s.id||genId(), host:s.host||'—', playlist:Array.isArray(s.playlist)?s.playlist:[] }));
+  STATE.liveProgram = st.liveProgram || '';
   STATE.social = st.social || {instagram:'',whatsapp:'',youtube:''};
   STATE.autodj.tracks = ((st.tracks&&st.tracks.music)||[]).map(t=>({id:t.id,t:t.title,a:t.artist,duration:t.duration,license:t.license||'cc',credit:t.credit||''}));
   STATE.ads.items = ((st.tracks&&st.tracks.ads)||[]).map(t=>({id:t.id,label:t.title,duration:t.duration}));
@@ -918,7 +928,11 @@ async function reloadState(){ try{ const st=await API.state(); hydrate(st); rend
   if(location.hash==='#admin' && currentUser()){ renderAdmin(); renderBannerAdmin(); renderInstaAdmin(); renderEventAdmin(); renderNewsAdmin(); } }catch(e){} }
 async function loadUsers(){ try{ const r=await API.get('/api/users'); usersCache=r.users||[]; renderUsers(); }catch(e){} }
 function saveOrder(){ API.post('/api/reorder',{ids:STATE.autodj.tracks.map(t=>t.id)}); }
-function saveSettings(){ return API.post('/api/settings',{radio:STATE.radio,autodj:{mode:STATE.autodj.mode},ads:{everySongs:STATE.ads.everySongs},schedule:STATE.schedule,social:STATE.social}); }
+function saveSettings(){ return API.post('/api/settings',{radio:STATE.radio,autodj:{mode:STATE.autodj.mode},ads:{everySongs:STATE.ads.everySongs},schedule:STATE.schedule,liveProgram:STATE.liveProgram||'',social:STATE.social}); }
+function genId(){ return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+let openSeqIdx=null;
+function normProg(){ if(STATE.liveProgram===undefined) STATE.liveProgram='';
+  (STATE.schedule||[]).forEach(s=>{ if(!s.id) s.id=genId(); if(!Array.isArray(s.playlist)) s.playlist=[]; }); }
 
 /* ---- render público (banners + eventos) ---- */
 function renderBanners(){
@@ -1046,12 +1060,12 @@ function setNowUI(item){ nowAd=item.ad;
   document.getElementById('npArtist2').textContent=item.a+(item.ad?'':' • ao vivo');
   const hn=document.getElementById('heroNp'); if(hn) hn.textContent=item.ad?('Intervalo • '+item.t):item.t;
   const badge=document.getElementById('liveBadge'), ltxt=document.getElementById('liveTxt');
-  if(item.ad){ badge.classList.add('ad'); ltxt.textContent="Intervalo"; } else { badge.classList.remove('ad'); ltxt.textContent="No ar"; }
+  if(item.ad){ badge.classList.add('ad'); ltxt.textContent="Intervalo"; } else { badge.classList.remove('ad'); ltxt.textContent=item.program?item.program:"No ar"; }
 }
 async function cloudTick(startAudio){
   let np; try{ np=await API.now(); }catch(e){ return; }
   if(!np || np.empty){ setNowUI({t:'Sem músicas ainda',a:'Faça upload no painel Admin',ad:false}); return; }
-  setNowUI({t:np.title,a:np.artist,ad:np.kind==='ad'});
+  setNowUI({t:np.title,a:np.artist,ad:np.kind==='ad',program:np.program||''});
   const changed = np.id!==lastTrackId;
   if(changed){ lastTrackId=np.id; if(np.kind!=='ad'){ historyArr.unshift({t:np.title,a:np.artist}); historyArr=historyArr.slice(0,5); renderHistory(); } }
   if(playing && player && (startAudio || changed)){
@@ -1087,6 +1101,7 @@ const DEFAULT_STATE = {
     {time:"22h", show:"Night Lounge", host:"AutoDJ", live:false},
   ],
   social:{ instagram:"#", whatsapp:"#", youtube:"#" },
+  liveProgram:"",
 };
 
 let STATE = load();
@@ -1182,7 +1197,7 @@ function renderPublic(){
   document.getElementById('schedule').innerHTML=STATE.schedule.map(s=>
     `<div class="row"><div class="when">${esc(s.time)}</div>
      <div><div class="show">${esc(s.show)}</div><div class="host">${esc(s.host)}</div></div>
-     ${s.live?'<span class="now-tag">NO AR</span>':''}</div>`).join('') || '<p class="small">Sem programação.</p>';
+     ${s.id&&s.id===STATE.liveProgram?'<span class="now-tag">NO AR</span>':''}</div>`).join('') || '<p class="small">Sem programação.</p>';
   const ic={instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>',
     whatsapp:'<path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4-1l-.4-.2-2.3.6.6-2.2-.2-.4A8 8 0 0 1 12 4z"/>',
     youtube:'<path d="M23 12s0-3.5-.4-5.1a2.6 2.6 0 0 0-1.8-1.8C19.1 4.6 12 4.6 12 4.6s-7.1 0-8.8.5A2.6 2.6 0 0 0 1.4 6.9C1 8.5 1 12 1 12s0 3.5.4 5.1a2.6 2.6 0 0 0 1.8 1.8c1.7.5 8.8.5 8.8.5s7.1 0 8.8-.5a2.6 2.6 0 0 0 1.8-1.8C23 15.5 23 12 23 12zM9.8 15.3V8.7l5.7 3.3z"/>'};
@@ -1264,14 +1279,8 @@ function renderAdmin(){
       <div class="body"><div class="tt">${esc(ad.label)}</div></div>
       <button class="iconbtn del" data-delad="${i}" title="Remover">✕</button></div>`); });
   if(!STATE.ads.items.length) al.innerHTML='<p class="small">Nenhuma propaganda cadastrada.</p>';
-  // Prog
-  const pl=document.getElementById('progList'); pl.innerHTML='';
-  STATE.schedule.forEach((s,i)=>{ pl.insertAdjacentHTML('beforeend',
-    `<div class="listcard"><div class="num">${esc(s.time)}</div>
-      <div class="body"><div class="tt">${esc(s.show)}</div><div class="ss">${esc(s.host)}</div></div>
-      <button class="iconbtn ${s.live?'':''}" data-live="${i}" title="Marcar no ar" style="${s.live?'background:var(--green);color:#fff;border-color:var(--green)':''}">●</button>
-      <button class="iconbtn del" data-delprog="${i}" title="Remover">✕</button></div>`); });
-  if(!STATE.schedule.length) pl.innerHTML='<p class="small">Grade vazia.</p>';
+  // Prog (grade + sequência própria por programa)
+  renderProgList();
   // Radio
   document.getElementById('rName').value=STATE.radio.name;
   document.getElementById('rTag').value=STATE.radio.tagline;
@@ -1282,6 +1291,50 @@ function renderAdmin(){
   document.getElementById('sInsta').value=STATE.social.instagram==='#'?'':STATE.social.instagram;
   document.getElementById('sZap').value=STATE.social.whatsapp==='#'?'':STATE.social.whatsapp;
   document.getElementById('sYt').value=STATE.social.youtube==='#'?'':STATE.social.youtube;
+}
+/* ---- grade com sequência própria por programa ---- */
+function renderProgList(){
+  const pl=document.getElementById('progList'); if(!pl) return;
+  normProg();
+  const onair = STATE.liveProgram ? STATE.schedule.find(s=>s.id===STATE.liveProgram) : null;
+  const head = `<div class="onair-bar">🎙️ No ar agora: <b>${onair?esc(onair.show):'AutoDJ (seleção automática)'}</b>`
+    + (onair?` <button class="btn ghost" data-autodj="1" style="margin-left:10px;padding:6px 12px;font-size:12px">⏻ Voltar ao AutoDJ</button>`:'')
+    + `</div>`;
+  const rows = STATE.schedule.map((s,i)=>{
+    const on = s.id===STATE.liveProgram;
+    const n = (s.playlist||[]).length;
+    return `<div class="listcard"><div class="num">${esc(s.time||'—')}</div>
+      <div class="body"><div class="tt">${esc(s.show)} ${on?'<span class="now-tag">NO AR</span>':''}</div>
+        <div class="ss">${esc(s.host||'—')} • ${n} ${n===1?'item':'itens'} na sequência</div></div>
+      <button class="iconbtn" data-airprog="${i}" title="${on?'Tirar do ar (voltar ao AutoDJ)':'Entrar no ar agora'}" style="${on?'background:var(--green);color:#fff;border-color:var(--green)':''}">${on?'■':'▶'}</button>
+      <button class="iconbtn" data-seqprog="${i}" title="Montar sequência (músicas + propagandas)" style="${openSeqIdx===i?'background:var(--navy-2,#17183E);color:#fff':''}">🎵</button>
+      <button class="iconbtn del" data-delprog="${i}" title="Remover programa">✕</button></div>
+      <div class="seqbox ${openSeqIdx===i?'':'hidden'}" id="seq-${i}">${openSeqIdx===i?renderProgSeqHTML(i):''}</div>`;
+  }).join('');
+  pl.innerHTML = head + (rows || '<p class="small">Grade vazia. Crie o primeiro programa abaixo.</p>');
+}
+function renderProgSeqHTML(i){
+  const s=STATE.schedule[i]; if(!s) return '';
+  const pl=s.playlist||[];
+  const byId={};
+  STATE.autodj.tracks.forEach(t=>{ if(t.id) byId[t.id]={t:t.t,a:t.a,ad:false}; });
+  STATE.ads.items.forEach(a=>{ if(a.id) byId[a.id]={t:a.label,a:'Propaganda',ad:true}; });
+  const seqRows = pl.map((id,j)=>{ const it=byId[id]; const label=it?it.t:'(item removido do acervo)'; const ad=it&&it.ad;
+    return `<div class="listcard"><div class="num">${ad?'📢':(j+1)}</div>
+      <div class="body"><div class="tt">${esc(label)}</div><div class="ss">${ad?'Propaganda':(it?esc(it.a):'—')}</div></div>
+      <button class="iconbtn" data-squp="${i}:${j}" title="Subir">↑</button>
+      <button class="iconbtn" data-sqdown="${i}:${j}" title="Descer">↓</button>
+      <button class="iconbtn del" data-sqdel="${i}:${j}" title="Tirar da sequência">✕</button></div>`;
+  }).join('') || '<p class="small">Sequência vazia. Adicione músicas e propagandas abaixo. 👇</p>';
+  const musicPick = STATE.autodj.tracks.filter(t=>t.id).map(t=>`<button class="pickbtn" data-sqadd="${i}:${esc(t.id)}" title="${esc(t.t)}">+ 🎵 ${esc(t.t)}</button>`).join('');
+  const adPick = STATE.ads.items.filter(a=>a.id).map(a=>`<button class="pickbtn" data-sqadd="${i}:${esc(a.id)}" title="${esc(a.label)}">+ 📢 ${esc(a.label)}</button>`).join('');
+  const picks = (musicPick+adPick) || '<span class="small">Nenhuma música/propaganda no acervo. Faça upload nas abas AutoDJ e Propagandas.</span>';
+  return `<div class="seqinner">
+    <div class="small" style="font-weight:700;margin-bottom:8px">Sequência de “${esc(s.show)}” — toca em loop quando este programa está no ar</div>
+    <div class="seqlist">${seqRows}</div>
+    <div class="small" style="font-weight:700;margin:14px 0 6px">➕ Adicionar à sequência (clique para incluir):</div>
+    <div class="pickwrap">${picks}</div>
+  </div>`;
 }
 
 /* ---------- Roteamento de views ---------- */
@@ -1399,8 +1452,15 @@ document.getElementById('adminBody').addEventListener('click',async e=>{
   if(d.down!==undefined){ const i=+d.down; const a=STATE.autodj.tracks; if(i<a.length-1){ [a[i+1],a[i]]=[a[i],a[i+1]]; renderAdmin(); if(CLOUD) saveOrder(); } }
   if(d.deltrack!==undefined){ if(CLOUD){ const id=STATE.autodj.tracks[+d.deltrack]?.id; if(id){ await API.del('/api/track/'+id); await reloadState(); } } else { STATE.autodj.tracks.splice(+d.deltrack,1); renderAdmin(); } }
   if(d.delad!==undefined){ if(CLOUD){ const id=STATE.ads.items[+d.delad]?.id; if(id){ await API.del('/api/track/'+id); await reloadState(); } } else { STATE.ads.items.splice(+d.delad,1); renderAdmin(); } }
-  if(d.delprog!==undefined){ STATE.schedule.splice(+d.delprog,1); renderAdmin(); if(CLOUD) saveSettings(); }
-  if(d.live!==undefined){ const i=+d.live; STATE.schedule.forEach((s,j)=>s.live=(j===i?!s.live:false)); renderAdmin(); if(CLOUD) saveSettings(); }
+  if(d.delprog!==undefined){ const i=+d.delprog; if(STATE.schedule[i] && STATE.schedule[i].id===STATE.liveProgram) STATE.liveProgram=''; STATE.schedule.splice(i,1); openSeqIdx=null; renderProgList(); renderPublic(); if(CLOUD) saveSettings(); else save(); }
+  // ---- programas: entrar no ar / voltar ao AutoDJ / montar sequência ----
+  if(d.airprog!==undefined){ const i=+d.airprog; const id=STATE.schedule[i]?.id; STATE.liveProgram=(STATE.liveProgram===id?'':id); renderProgList(); renderPublic(); if(CLOUD){ await saveSettings(); cloudTick(false); } else save(); }
+  if(d.autodj!==undefined){ STATE.liveProgram=''; renderProgList(); renderPublic(); if(CLOUD){ await saveSettings(); cloudTick(false); } else save(); }
+  if(d.seqprog!==undefined){ const i=+d.seqprog; openSeqIdx=(openSeqIdx===i?null:i); renderProgList(); }
+  if(d.sqadd!==undefined){ const [i,id]=String(d.sqadd).split(':'); const s=STATE.schedule[+i]; if(s&&id){ (s.playlist=s.playlist||[]).push(id); openSeqIdx=+i; renderProgList(); if(CLOUD){ saveSettings(); if(s.id===STATE.liveProgram) cloudTick(false);} else save(); } }
+  if(d.sqdel!==undefined){ const [i,j]=String(d.sqdel).split(':').map(Number); const s=STATE.schedule[i]; if(s&&s.playlist){ s.playlist.splice(j,1); openSeqIdx=i; renderProgList(); if(CLOUD){ saveSettings(); if(s.id===STATE.liveProgram) cloudTick(false);} else save(); } }
+  if(d.squp!==undefined){ const [i,j]=String(d.squp).split(':').map(Number); const p=STATE.schedule[i]?.playlist; if(p&&j>0){ [p[j-1],p[j]]=[p[j],p[j-1]]; openSeqIdx=i; renderProgList(); if(CLOUD) saveSettings(); else save(); } }
+  if(d.sqdown!==undefined){ const [i,j]=String(d.sqdown).split(':').map(Number); const p=STATE.schedule[i]?.playlist; if(p&&j<p.length-1){ [p[j+1],p[j]]=[p[j],p[j+1]]; openSeqIdx=i; renderProgList(); if(CLOUD) saveSettings(); else save(); } }
   if(d.deluser!==undefined){ if(CLOUD){ if(decodeURIComponent(d.deluser).toLowerCase()==='admin') return; await API.del('/api/users/'+d.deluser); await loadUsers(); } else { if(AUTH.users[+d.deluser] && (AUTH.users[+d.deluser].u||'').toLowerCase()==='admin') return; if(AUTH.users.length>1){ AUTH.users.splice(+d.deluser,1); saveAuth(); renderUsers(); } } }
   if(d.delbanner!==undefined){ await API.del('/api/banner/'+d.delbanner); await reloadState(); }
   if(d.delevent!==undefined){ await API.del('/api/event/'+d.delevent); await reloadState(); }
@@ -1440,7 +1500,7 @@ document.getElementById('addTrack').onclick=()=>{ const t=val('newTrackT'),a=val
   if(!t)return; STATE.autodj.tracks.push({t, a:a||'—'}); clear('newTrackT','newTrackA'); renderAdmin(); };
 document.getElementById('addAd').onclick=()=>{ const l=val('newAd'); if(!l)return; STATE.ads.items.push({label:l}); clear('newAd'); renderAdmin(); };
 document.getElementById('addProg').onclick=()=>{ const time=val('newProgTime'),show=val('newProgShow'),host=val('newProgHost');
-  if(!time||!show)return; STATE.schedule.push({time,show,host:host||'—',live:false}); clear('newProgTime','newProgShow','newProgHost'); renderAdmin(); if(CLOUD) saveSettings(); };
+  if(!time||!show)return; STATE.schedule.push({id:genId(),time,show,host:host||'—',playlist:[]}); clear('newProgTime','newProgShow','newProgHost'); renderProgList(); renderPublic(); if(CLOUD) saveSettings(); else save(); };
 
 document.getElementById('saveBtn').onclick=async ()=>{
   STATE.ads.everySongs=Math.max(0,+val('adEvery')||0);

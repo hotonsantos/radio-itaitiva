@@ -92,6 +92,19 @@ async function listTracks(env){
 async function buildTimeline(env){
   const { music, ads } = await listTracks(env);
   const st = await getState(env);
+  // Programa no ar (ativação manual): toca a SEQUÊNCIA PRÓPRIA do programa, em loop.
+  const liveId = st.liveProgram || "";
+  if(liveId){
+    const prog = (st.schedule||[]).find(s=> s && s.id===liveId);
+    if(prog && Array.isArray(prog.playlist) && prog.playlist.length){
+      const byId = {};
+      for(const t of music) byId[t.id]=t;
+      for(const t of ads)   byId[t.id]=t;
+      const seq = prog.playlist.map(id=>byId[id]).filter(Boolean);
+      if(seq.length) return { seq, program: prog.show || "" };
+    }
+  }
+  // AutoDJ (padrão): todas as músicas com uma propaganda a cada N.
   const every = Math.max(0, +(st.ads?.everySongs||0));
   const seq = []; let c = 0;
   for(const m of music){
@@ -100,10 +113,10 @@ async function buildTimeline(env){
       seq.push(ads[(Math.floor(c/every)-1) % ads.length]);
     }
   }
-  return seq;
+  return { seq, program: "" };
 }
 async function nowPlaying(env){
-  const seq = await buildTimeline(env);
+  const { seq, program } = await buildTimeline(env);
   if(!seq.length) return { empty:true };
   const DUR = t => (t.duration && t.duration>0) ? t.duration : 180;
   const total = seq.reduce((s,t)=>s+DUR(t), 0);
@@ -114,7 +127,7 @@ async function nowPlaying(env){
   const cur = seq[idx], next = seq[(idx+1)%seq.length];
   return {
     id:cur.id, title:cur.title, artist:cur.artist, kind:cur.kind,
-    duration:DUR(cur), offset:Math.max(0,off), serverTime:Date.now(),
+    duration:DUR(cur), offset:Math.max(0,off), serverTime:Date.now(), program,
     next:{ title:next.title, artist:next.artist, kind:next.kind }
   };
 }
