@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v24 -->
+<!-- build: cloud-v26 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -254,9 +254,11 @@
   input[type=file].field{padding:9px 12px;cursor:pointer}
   input[type=file].field::-webkit-file-upload-button{background:var(--navy);color:#fff;border:none;border-radius:8px;padding:7px 12px;margin-right:10px;cursor:pointer;font-weight:600}
   /* banner de destaque */
-  .banner-top{margin-bottom:20px}
-  .banner-top a{display:block;border-radius:var(--radius);overflow:hidden;box-shadow:0 18px 40px -26px rgba(23,24,62,.3)}
-  .banner-top img{display:block;width:100%;height:auto}
+  .banner-top{margin:0 auto 20px;text-align:center}
+  .banner-top .ad-cap{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--txt-dim);text-transform:uppercase;margin-bottom:6px}
+  .banner-top a{display:inline-block;max-width:100%;border-radius:16px;overflow:hidden;box-shadow:0 14px 34px -24px rgba(23,24,62,.35);line-height:0}
+  .banner-top img{display:block;max-height:150px;width:auto;max-width:100%;height:auto}
+  @media(max-width:640px){ .banner-top img{max-height:108px} }
   /* patrocinadores */
   .sponsors{margin-top:30px;padding:22px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);text-align:center}
   .sponsors .lbl2{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--txt-dim);text-transform:uppercase;margin-bottom:16px}
@@ -331,6 +333,30 @@
   .hi-mini{background:var(--lime-soft);border:1px solid rgba(111,178,58,.4);border-radius:14px;padding:11px 14px;text-align:left}
   .hi-mini-live{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;color:var(--green-d);letter-spacing:.04em;margin-bottom:4px}
   .hi-mini-title{font-weight:700;color:var(--navy);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* card de notícias em evidência (coluna direita do topo) */
+  .hi-newscard{background:#fff;border:1px solid var(--line);border-radius:24px;padding:16px 16px 10px;box-shadow:0 18px 40px -26px rgba(23,24,62,.4);align-self:stretch}
+  .hn-head{display:flex;align-items:center;gap:8px;font-family:'Sora';font-weight:800;color:var(--navy);font-size:15px;margin:2px 4px 12px}
+  .hn-head .hn-pill{margin-left:auto;font-size:11px;font-weight:800;color:var(--green-d);background:var(--lime-soft);border:1px solid rgba(111,178,58,.35);padding:3px 9px;border-radius:999px}
+  .hn-item{display:flex;gap:11px;align-items:center;padding:9px 6px;border-radius:12px;text-decoration:none;transition:.14s}
+  .hn-item+.hn-item{border-top:1px solid var(--line)}
+  .hn-item:hover{background:var(--lime-soft)}
+  .hn-item img{width:54px;height:54px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:var(--lime-soft)}
+  .hn-item .hn-noimg{width:54px;height:54px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;background:var(--lime-soft);font-size:22px}
+  .hn-item .hn-txt{min-width:0}
+  .hn-item .hn-txt b{display:block;color:var(--navy);font-size:13.5px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hn-item .hn-txt small{color:var(--txt-dim);font-size:11px}
+  .hn-all{display:block;text-align:center;margin:8px 2px 4px;font-weight:700;font-size:12.5px;color:var(--green-d);text-decoration:none}
+  .grid-one{margin-bottom:20px}
+  .grid-one .card{width:100%}
+  /* volume no player do rodapé */
+  .sticky .svol{display:flex;align-items:center;gap:8px;flex:0 0 auto;color:var(--navy)}
+  .sticky .svol svg{width:20px;height:20px;cursor:pointer;flex:0 0 auto}
+  .sticky .svol input[type=range]{width:96px;accent-color:var(--green)}
+  /* toast de aviso (só p/ admin logado) */
+  .toast-wrap{position:fixed;top:14px;right:14px;z-index:120;display:flex;flex-direction:column;gap:8px;max-width:min(92vw,340px)}
+  .toast{background:var(--navy);color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 14px 34px rgba(0,0,0,.28);font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:9px;animation:toastIn .25s ease}
+  @keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+  @media(max-width:560px){ .sticky .svol{display:none} }
   /* ===== Responsivo (web + mobile) ===== */
   @media(max-width:980px){
     .wrap{padding:18px 16px 150px}
@@ -458,8 +484,8 @@
         <h1 class="hi-title">O som que conecta e <span>renova</span> o seu dia.</h1>
         <p class="hi-sub">Música, informação local e companhia 24 horas no ar. Acompanhe a nossa programação ao vivo onde você estiver. 🍋</p>
         <div class="hi-actions">
-          <button type="button" class="hi-btn-primary" id="heroPlay">▶ Ouvir ao vivo</button>
           <a class="hi-btn-ghost" href="#programacao">Ver programação</a>
+          <a class="hi-btn-ghost" href="#pedidos">Pedir música 🍋</a>
         </div>
         <div class="hi-highlights">
           <div><strong>24h no ar</strong><span>Programação contínua</span></div>
@@ -467,39 +493,11 @@
           <div><strong>Perto de você</strong><span>Notícias e participação</span></div>
         </div>
       </div>
-      <div class="hi-brandcard">
-        <div class="hi-logoframe"><img src="logo.png" alt="Rádio Itaitiva"></div>
-        <div class="hi-mini">
-          <span class="hi-mini-live"><span class="hi-dot"></span> No ar</span>
-          <div class="hi-mini-title" id="heroNp">Conectando…</div>
-        </div>
-      </div>
+      <div class="hi-newscard" id="heroNews"></div>
     </section>
 
     <div id="bannerTop" class="banner-top"></div>
     <section class="hero" id="tocando">
-      <div class="card">
-        <div class="now">
-          <div class="art">
-            <svg viewBox="0 0 150 150"><g class="disc"><circle cx="75" cy="75" r="72" fill="#17183E"/><circle cx="75" cy="75" r="60" fill="none" stroke="rgba(158,212,63,.4)" stroke-width="1"/><circle cx="75" cy="75" r="46" fill="none" stroke="rgba(158,212,63,.3)" stroke-width="1"/><circle cx="75" cy="75" r="16" fill="#9ED43F"/><circle cx="75" cy="75" r="5" fill="#17183E"/></g></svg>
-          </div>
-          <div style="min-width:0;flex:1">
-            <span class="live" id="liveBadge"><span class="dot"></span> <span id="liveTxt">No ar</span></span>
-            <div class="np-title" id="npTitle">Conectando…</div>
-            <div class="np-artist" id="npArtist">AutoDJ</div>
-            <div class="viz" id="viz"></div>
-          </div>
-        </div>
-        <div class="controls">
-          <button class="play" id="playBtn" aria-label="Tocar/Pausar"><svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
-          <div class="vol">
-            <svg id="muteBtn" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4h4l5 5V5L7 10H3z"/><path d="M16 8a5 5 0 0 1 0 8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-            <input type="range" id="vol" min="0" max="100" value="80">
-          </div>
-          <div class="status">Qualidade <b id="bitrate">128 kbps</b><br>MP3 • Stereo</div>
-        </div>
-      </div>
-
       <div class="card">
         <div class="stat"><div class="big" id="listeners">—</div><small>ouvintes<br>conectados agora</small></div>
         <h2 class="sec" id="pedidos" style="font-size:15px">Mande seu alô / pedido</h2>
@@ -510,10 +508,10 @@
           <div class="msg-ok" id="reqOk">Pedido enviado! Já vai pro estúdio 🎧</div>
         </form>
       </div>
+      <div class="card" id="historico"><h2 class="sec">Tocadas recentemente</h2><div id="history"></div></div>
     </section>
 
-    <section class="grid">
-      <div class="card" id="historico"><h2 class="sec">Tocadas recentemente</h2><div id="history"></div></div>
+    <section class="grid-one">
       <div class="card" id="programacao"><h2 class="sec">Grade de programação</h2><div class="sched" id="schedule"></div></div>
     </section>
 
@@ -892,9 +890,14 @@
   <div class="sticky-in">
     <button class="mp" id="playBtn2" aria-label="Tocar/Pausar"><svg id="playIcon2" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
     <div class="info"><div class="t" id="npTitle2">Rádio Itaitiva</div><div class="a" id="npArtist2">AutoDJ • ao vivo</div></div>
+    <div class="svol">
+      <svg id="muteBtn" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4h4l5 5V5L7 10H3z"/><path d="M16 8a5 5 0 0 1 0 8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume">
+    </div>
     <div class="mviz" id="mviz"></div>
   </div>
 </div>
+<div class="toast-wrap" id="toastWrap"></div>
 
 <script>
 const LS_KEY = "itaitiva_v1";
@@ -963,9 +966,21 @@ function hydrate(st){
 async function reloadState(){ try{ const st=await API.state(); hydrate(st); renderPublic(); renderBanners(); renderSocialFeeds(); renderYouTube(); renderEvents(); renderNews();
   if(location.hash==='#admin' && currentUser()){ renderAdmin(); renderBannerAdmin(); renderInstaAdmin(); renderEventAdmin(); renderNewsAdmin(); } }catch(e){} }
 async function loadUsers(){ try{ const r=await API.get('/api/users'); usersCache=r.users||[]; renderUsers(); }catch(e){} }
-let REQS=[];
+let REQS=[], lastPendingSeen=null, reqPollTimer=null;
 function reqTime(ts){ try{ return new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
-async function loadRequests(){ if(!CLOUD||!TK) return; try{ const r=await API.get('/api/requests'); REQS=r.requests||[]; renderRequests(r.pending); }catch(e){} }
+function toast(msg,ms){ const w=document.getElementById('toastWrap'); if(!w) return;
+  const el=document.createElement('div'); el.className='toast'; el.textContent=msg; w.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, ms||6500); }
+/* aviso de pedido novo — só roda com admin logado (TK); ouvintes nunca veem */
+function startReqAlerts(){ if(reqPollTimer||!CLOUD||!TK) return; reqPollTimer=setInterval(checkNewRequests,40000); }
+function stopReqAlerts(){ if(reqPollTimer){ clearInterval(reqPollTimer); reqPollTimer=null; } lastPendingSeen=null; }
+async function checkNewRequests(){ if(!CLOUD||!TK){ stopReqAlerts(); return; }
+  try{ const r=await API.get('/api/requests'); const pend=r.pending||0; REQS=r.requests||[]; renderRequests(pend);
+    if(lastPendingSeen!==null && pend>lastPendingSeen){ const n=pend-lastPendingSeen;
+      toast('🔔 '+(n>1?(n+' novos pedidos'):'Novo pedido')+' de ouvinte — '+pend+' pendente'+(pend>1?'s':'')); }
+    lastPendingSeen=pend;
+  }catch(e){} }
+async function loadRequests(){ if(!CLOUD||!TK) return; try{ const r=await API.get('/api/requests'); REQS=r.requests||[]; const pend=(r.pending!==undefined)?r.pending:REQS.filter(x=>!x.done).length; renderRequests(pend); if(lastPendingSeen===null) lastPendingSeen=pend; startReqAlerts(); }catch(e){} }
 function renderRequests(pending){
   const el=document.getElementById('reqList'); const badge=document.getElementById('reqBadge');
   const pend=(pending!==undefined)?pending:REQS.filter(x=>!x.done).length;
@@ -995,7 +1010,7 @@ function normProg(){ let changed=false; if(STATE.liveProgram===undefined) STATE.
 function renderBanners(){
   const top=document.getElementById('bannerTop');
   const dest=BANNERS.filter(b=>b.slot==='destaque');
-  top.innerHTML=dest.map(b=>`<a ${b.link?`href="${esc(b.link)}" target="_blank" rel="noopener"`:''}><img src="/img/${esc(b.id)}" alt="${esc(b.title||'anúncio')}"></a>`).join('');
+  top.innerHTML=dest.length?('<div class="ad-cap">Publicidade</div>'+dest.map(b=>`<a ${b.link?`href="${esc(b.link)}" target="_blank" rel="noopener"`:''}><img src="/img/${esc(b.id)}" alt="${esc(b.title||'anúncio')}"></a>`).join('')):'';
   const spons=BANNERS.filter(b=>b.slot==='patrocinador');
   const box=document.getElementById('sponsors'), list=document.getElementById('sponsorsList');
   if(spons.length){ box.classList.remove('hidden'); list.innerHTML=spons.map(b=>`${b.link?`<a href="${esc(b.link)}" target="_blank" rel="noopener">`:''}<img src="/img/${esc(b.id)}" alt="${esc(b.title||'')}">${b.link?'</a>':''}`).join(''); }
@@ -1066,6 +1081,19 @@ function renderNews(){
         <div class="nc-date">${newsMeta(n)}</div>
       </div>
     </div>`).join('') || '<p class="small" style="grid-column:1/-1">Nenhuma notícia publicada nesta categoria ainda.</p>';
+  renderHeroNews();
+}
+function renderHeroNews(){
+  const el=document.getElementById('heroNews'); if(!el) return;
+  const list=(NEWS||[]).slice(0,4);
+  let h='<div class="hn-head">📰 Últimas notícias</div>';
+  if(!list.length){ el.innerHTML=h+'<p class="small" style="padding:6px 4px 12px">Assim que você publicar notícias no Admin, elas aparecem aqui em destaque.</p>'; return; }
+  h+=list.map(n=>`<a class="hn-item" href="#noticia=${esc(n.id)}">
+      ${n.img?`<img src="/${esc(n.img)}" alt="">`:'<span class="hn-noimg">📰</span>'}
+      <span class="hn-txt"><b>${esc(n.title)}</b><small>${esc(catLabel(n.category))} · ${newsMeta(n)}</small></span>
+    </a>`).join('');
+  h+='<a class="hn-all" href="#newsSec">Ver todas as notícias →</a>';
+  el.innerHTML=h;
 }
 function renderNoticia(){
   const id=(location.hash.split('=')[1]||'');
@@ -1110,14 +1138,14 @@ function getDuration(file){ return new Promise((res)=>{ try{ const a=new Audio()
 let player, mediaConnected=false, lastTrackId=null, cloudPollTimer=null;
 function connectMedia(){ if(mediaConnected) return; player=document.getElementById('player');
   try{ const src=audioCtx.createMediaElementSource(player); src.connect(master); mediaConnected=true; }catch(e){} }
+function setTxt(id,v){ const e=document.getElementById(id); if(e) e.textContent=v; }
 function setNowUI(item){ nowAd=item.ad;
-  document.getElementById('npTitle').textContent=item.t;
-  document.getElementById('npArtist').textContent=item.a;
-  document.getElementById('npTitle2').textContent=item.t;
-  document.getElementById('npArtist2').textContent=item.a+(item.ad?'':' • ao vivo');
+  setTxt('npTitle',item.t); setTxt('npArtist',item.a);
+  setTxt('npTitle2',item.t); setTxt('npArtist2',item.a+(item.ad?'':' • ao vivo'));
   const hn=document.getElementById('heroNp'); if(hn) hn.textContent=item.ad?('Intervalo • '+item.t):item.t;
   const badge=document.getElementById('liveBadge'), ltxt=document.getElementById('liveTxt');
-  if(item.ad){ badge.classList.add('ad'); ltxt.textContent="Intervalo"; } else { badge.classList.remove('ad'); ltxt.textContent=item.program?item.program:"No ar"; }
+  if(ltxt){ ltxt.textContent=item.ad?"Intervalo":(item.program?item.program:"No ar"); }
+  if(badge){ badge.classList.toggle('ad',!!item.ad); }
 }
 async function cloudTick(startAudio){
   let np; try{ np=await API.now(); }catch(e){ return; }
@@ -1172,7 +1200,7 @@ function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(STATE)); }catc
 /* ---------- Áudio / Web Audio ---------- */
 let audioCtx, master, analyser, dataArr, playing=false, histTimer, queuePtr=0, songsSincleAd=0, nowAd=false;
 const body=document.body;
-function buildViz(el,n){el.innerHTML='';for(let i=0;i<n;i++)el.appendChild(document.createElement('span'));return el.querySelectorAll('span');}
+function buildViz(el,n){ if(!el) return []; el.innerHTML='';for(let i=0;i<n;i++)el.appendChild(document.createElement('span'));return el.querySelectorAll('span');}
 const vizBars=buildViz(document.getElementById('viz'),28);
 const mvizBars=buildViz(document.getElementById('mviz'),7);
 function ensureCtx(){ if(audioCtx)return;
@@ -1221,8 +1249,8 @@ function cloudViz(){ if(!playing || !CLOUD) return; const on = player && !player
   requestAnimationFrame(cloudViz); }
 function toggle(){ playing?pause():play(); }
 function setIcons(on){ const d=on?'M6 5h4v14H6zM14 5h4v14h-4z':'M8 5v14l11-7z';
-  document.getElementById('playIcon').innerHTML='<path d="'+d+'"/>';
-  document.getElementById('playIcon2').innerHTML='<path d="'+d+'"/>';
+  const i1=document.getElementById('playIcon'); if(i1) i1.innerHTML='<path d="'+d+'"/>';
+  const i2=document.getElementById('playIcon2'); if(i2) i2.innerHTML='<path d="'+d+'"/>';
   const hb=document.getElementById('heroPlay'); if(hb) hb.textContent = on ? '⏸ Pausar transmissão' : '▶ Ouvir ao vivo'; }
 function loop(){ if(!playing)return; analyser.getByteFrequencyData(dataArr);
   vizBars.forEach((b,i)=>{b.style.height=Math.max(8,(dataArr[i%dataArr.length]/255)*100)+'%';});
@@ -1259,7 +1287,7 @@ function renderHistory(){
 /* ---------- Render público a partir do STATE ---------- */
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function renderPublic(){
-  document.getElementById('bitrate').textContent=STATE.radio.bitrate||"128 kbps";
+  setTxt('bitrate', STATE.radio.bitrate||"128 kbps");
   document.getElementById('footName').textContent=STATE.radio.name;
   document.getElementById('schedule').innerHTML=STATE.schedule.map(s=>
     `<div class="row"><div class="when">${esc(s.time)}</div>
@@ -1515,7 +1543,7 @@ async function doLogin(){
 }
 document.getElementById('gateBtn').onclick=doLogin;
 ['gateUser','gatePass'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); }));
-document.getElementById('logoutBtn').onclick=async ()=>{ if(CLOUD){ try{ await API.post('/api/logout',{}); }catch(e){} TK=''; sessionStorage.removeItem('itaitiva_token'); } sessionStorage.removeItem('itaitiva_admin'); location.hash='#'; };
+document.getElementById('logoutBtn').onclick=async ()=>{ stopReqAlerts(); if(CLOUD){ try{ await API.post('/api/logout',{}); }catch(e){} TK=''; sessionStorage.removeItem('itaitiva_token'); } sessionStorage.removeItem('itaitiva_admin'); location.hash='#'; };
 
 /* trocar senha */
 document.getElementById('cpBtn').onclick=async ()=>{
@@ -1771,13 +1799,13 @@ document.getElementById('addNews').onclick=async ()=>{
 };
 
 /* ---------- Eventos player ---------- */
-document.getElementById('playBtn').onclick=toggle;
+{ const pb=document.getElementById('playBtn'); if(pb) pb.onclick=toggle; }
 document.getElementById('playBtn2').onclick=toggle;
-document.getElementById('heroPlay').onclick=toggle;
-document.getElementById('vol').oninput=e=>setVolume(e.target.value);
+{ const hp=document.getElementById('heroPlay'); if(hp) hp.onclick=toggle; }
+{ const vo=document.getElementById('vol'); if(vo) vo.oninput=e=>setVolume(e.target.value); }
 let lastVol=80;
-document.getElementById('muteBtn').onclick=()=>{ const v=document.getElementById('vol');
-  if(+v.value>0){lastVol=v.value;v.value=0;}else{v.value=lastVol;} setVolume(v.value); };
+{ const mb=document.getElementById('muteBtn'); if(mb) mb.onclick=()=>{ const v=document.getElementById('vol'); if(!v) return;
+  if(+v.value>0){lastVol=v.value;v.value=0;}else{v.value=lastVol;} setVolume(v.value); }; }
 document.getElementById('reqForm').onsubmit=async e=>{ e.preventDefault();
   const name=document.getElementById('reqName').value.trim(), msg=document.getElementById('reqMsg').value.trim();
   if(!msg) return;
