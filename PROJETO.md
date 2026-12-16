@@ -2,7 +2,7 @@
 
 > Documento vivo de contexto. Serve para **retomar o trabalho do zero** caso o chat feche
 > ou o PC desligue. Atualizar sempre que algo importante mudar.
-> Última atualização: **16/12/2026** — build atual **cloud-v27**.
+> Última atualização: **16/12/2026** — build atual **cloud-v28**.
 
 ---
 
@@ -33,7 +33,9 @@ gerenciar músicas, propagandas, programação, notícias, eventos, banners e re
 radio-itaitiva/
 ├─ public/
 │  ├─ index.html   ← APP INTEIRO (HTML+CSS+JS num arquivo só, ~1800 linhas)
-│  └─ logo.png     ← logo da rádio
+│  ├─ logo.png     ← logo da rádio
+│  ├─ og-cover.png ← capa 1200×630 p/ compartilhamento (WhatsApp/redes)
+│  └─ manifest.json← PWA (app instalável)
 ├─ src/
 │  └─ worker.js    ← backend: API + D1 + R2 + serve o site (~490 linhas)
 ├─ wrangler.jsonc  ← config do Worker (bindings)
@@ -94,12 +96,24 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
   (tabela `requests`, `POST /api/request` público). No Admin, aba **📨 Pedidos** lista tudo com
   badge de pendentes; dá para **marcar como lido** e **excluir**, e "Limpar os lidos" em massa.
 - **Página de créditos** das músicas (licenças/atribuições).
+- **Programação que entra no ar por horário**: fora de um programa ativado manualmente, a grade
+  destaca sozinha o bloco "NO AR" e o "a seguir" conforme o **relógio de Brasília** (`America/Sao_Paulo`).
+- **Pedidos com cidade + atalho WhatsApp**: o formulário aceita a cidade do ouvinte; se houver
+  número salvo em Admin → Redes, aparece botão para mandar o pedido também pelo WhatsApp (`wa.me`).
+- **Métricas no Admin** (aba Banners): ouvintes agora, **pico de ouvintes**, total de **impressões**
+  e **cliques** dos banners, e CTR por banner. Rastreio: `/api/banner-view` (1x por sessão) e
+  `/api/banner-click` (via `sendBeacon`). Pico guardado em `settings` chave `peak`.
+- **Otimização de imagens**: banners, posts de Instagram e fotos de notícia são reduzidos/convertidos
+  para WebP no navegador antes do upload (economia de espaço no R2).
+- **Compartilhamento (Open Graph)**: capa `og-cover.png` (1200×630) aparece ao colar o link no
+  WhatsApp/redes (`twitter:card = summary_large_image`).
 
 ## 7. Tabelas do banco (D1)
 `tracks` (id, kind[music/ad], title, artist, r2key, duration, ord, license, credit, **program**, created_at),
 `settings` (k,v — guarda o "state": rádio, autodj, ads, schedule, social, liveProgram, ytcache),
-`users` (u,h,role), `sessions` (token,u,expires), `banners`, `events`, `news`, `presence` (sid,at,playing),
-`requests` (id,name,msg,done,created_at — pedidos dos ouvintes).
+`users` (u,h,role), `sessions` (token,u,expires), `banners` (…, **views**, **clicks**), `events`, `news`,
+`presence` (sid,at,playing), `requests` (id,name,**city**,msg,done,created_at — pedidos dos ouvintes).
+> A grade (`schedule`) e o pico de ouvintes (`peak`) ficam dentro de `settings` (chaves `state` e `peak`).
 
 ## 8. ⚠️ Incidentes e lições
 - **16/12/2026 — perda da tabela `tracks`**: durante testes, as 9 músicas sumiram do banco
@@ -109,6 +123,11 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
     e `... restore radio-itaitiva --timestamp=<ISO>` (ou `--bookmark=<id>`).
   - ⚠️ A restauração reverte o **banco INTEIRO** àquele ponto (perde o que mudou depois).
   - Lição: antes de testes pesados, evitar operações que apaguem em massa; o restore salva.
+- **16/12/2026 — senha do Admin revertida pelo Time Travel**: o restore do banco voltou a tabela
+  `users` a um ponto anterior, então a senha definida depois desse ponto deixou de valer (login 401).
+  Lição: depois de um Time Travel, **reconferir/redefinir a senha**. Para semear dados sem depender de
+  login, dá para editar o `state` direto no D1 (ler `settings` chave `state`, mesclar e regravar) — foi
+  assim que a grade inicial foi inserida preservando `social` e as outras chaves.
 
 ## 9. Histórico de versões recentes
 - **v21** — Página dedicada por programa (upload de músicas/propagandas próprias).
@@ -119,11 +138,18 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
 - **v25** — Home enxuta/responsiva: player único no rodapé (play+volume+música), notícias em evidência no topo, 3→1 player.
 - **v26** — Banner "destaque" contido (máx 150px, centralizado, rótulo Publicidade) + toast de pedido novo só p/ admin logado.
 - **v27** — Open Graph (preview no WhatsApp), PWA (manifest.json, instalável) e Media Session (música+logo na tela de bloqueio).
+- **v28** — Métricas de banners/ouvintes no Admin (impressões, cliques, CTR, pico), pedido com
+  cidade + atalho WhatsApp, grade entra no ar por horário (Brasília), otimização de imagens no upload,
+  capa de compartilhamento `og-cover.png` (summary_large_image) e **grade inicial de 6 blocos** semeada
+  (Manhã Itaitiva, Sua Música, Jornal do Meio-Dia, Tarde Itaitiva, Conexão Noite, Madrugada Itaitiva).
 
 ## 10. Ideias / pendências abertas
+- **Domínio próprio** — adiado até ter receita (hoje o endereço é o `.workers.dev`). Quando for a hora:
+  comprar domínio, apontar na Cloudflare e atualizar as URLs do Open Graph.
+- **Conteúdo a cadastrar pelo dono**: notícias reais (não são inventadas), **número de WhatsApp** em
+  Admin → Redes (enquanto vazio, o botão de WhatsApp do pedido fica oculto), e ajustar nomes/horários
+  da grade semeada se quiser. A grade inicial de 6 blocos já está no ar para editar.
 - (Opção) Rótulo mostrar **"ouvindo agora"** (só quem está com som tocando) em vez de "conectados".
-- Renomear programas de exemplo antigos ("Manhã Cítrica", "Tarde Verde", "Happy Hour FM")
-  para nomes reais — parte já feita pelo dono ("Raizes Sertanejas").
 - Instagram automático (via serviço tipo Behold) — hoje é manual, por escolha.
 - Direitos autorais: tarifas ECAD para rádio; fontes grátis liberadas (Pixabay, Biblioteca de
   Áudio do YouTube, etc.). Faixas comerciais ficam marcadas como ECAD no campo de licença.

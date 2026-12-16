@@ -48,6 +48,9 @@ async function ensureInit(env){
     await env.DB.exec("CREATE TABLE IF NOT EXISTS presence (sid TEXT PRIMARY KEY, at INTEGER NOT NULL, playing INTEGER NOT NULL DEFAULT 0)");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', msg TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
     try { await env.DB.exec("ALTER TABLE news ADD COLUMN author TEXT NOT NULL DEFAULT ''"); } catch(e){ /* coluna já existe */ }
+    try { await env.DB.exec("ALTER TABLE requests ADD COLUMN city TEXT NOT NULL DEFAULT ''"); } catch(e){ /* já existe */ }
+    try { await env.DB.exec("ALTER TABLE banners ADD COLUMN views INTEGER NOT NULL DEFAULT 0"); } catch(e){ /* já existe */ }
+    try { await env.DB.exec("ALTER TABLE banners ADD COLUMN clicks INTEGER NOT NULL DEFAULT 0"); } catch(e){ /* já existe */ }
     // seed admin
     const u = await env.DB.prepare("SELECT COUNT(*) c FROM users").first();
     if(!u || !u.c){
@@ -278,12 +281,27 @@ async function api(request, env, url){
       const row = await env.DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(playing),0) np FROM presence WHERE at > ?").bind(now - 45000).first();
       if(row){ online=row.n||0; playingN=row.np||0; }
     }catch(e){}
+    // registra o pico de ouvintes (grava só quando supera o recorde)
+    try{ if(online>0){
+      const pr = await env.DB.prepare("SELECT v FROM settings WHERE k='peak'").first();
+      const peak = pr ? (parseInt(pr.v)||0) : 0;
+      if(online>peak) await env.DB.prepare("INSERT INTO settings (k,v) VALUES ('peak',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(online)).run();
+    } }catch(e){}
     return json({ online, playing: playingN });
+  }
+  if(p==="/api/banner-view" && method==="POST"){
+    const b=await request.json().catch(()=>({})); if(b.id) try{ await env.DB.prepare("UPDATE banners SET views=views+1 WHERE id=?").bind(b.id).run(); }catch(e){}
+    return json({ ok:true });
+  }
+  if(p==="/api/banner-click" && method==="POST"){
+    const b=await request.json().catch(()=>({})); if(b.id) try{ await env.DB.prepare("UPDATE banners SET clicks=clicks+1 WHERE id=?").bind(b.id).run(); }catch(e){}
+    return json({ ok:true });
   }
   if(p==="/api/request" && method==="POST"){
     // pedido de música / alô do ouvinte (público)
     const b = await request.json().catch(()=>({}));
     const name = (b.name||"").toString().trim().slice(0,40);
+    const city = (b.city||"").toString().trim().slice(0,60);
     const msg  = (b.msg||"").toString().trim().slice(0,160);
     if(!msg) return json({ error:"Escreva o pedido" }, 400);
     // trava simples anti-flood: no máximo ~300 pedidos pendentes guardados
@@ -291,8 +309,8 @@ async function api(request, env, url){
       const c = await env.DB.prepare("SELECT COUNT(*) n FROM requests WHERE done=0").first();
       if(c && c.n > 300) return json({ ok:true }); // descarta silenciosamente se estourar
     }catch(e){}
-    await env.DB.prepare("INSERT INTO requests (id,name,msg,done,created_at) VALUES (?,?,?,0,?)")
-      .bind(uid(), name, msg, Date.now()).run();
+    await env.DB.prepare("INSERT INTO requests (id,name,city,msg,done,created_at) VALUES (?,?,?,?,0,?)")
+      .bind(uid(), name, city, msg, Date.now()).run();
     return json({ ok:true });
   }
   if(p==="/api/youtube" && method==="GET"){
@@ -468,9 +486,15 @@ async function api(request, env, url){
     return json({ ok:true });
   }
   if(p==="/api/requests" && method==="GET"){
-    const rows = (await env.DB.prepare("SELECT id,name,msg,done,created_at FROM requests ORDER BY done ASC, created_at DESC LIMIT 300").all()).results || [];
+    const rows = (await env.DB.prepare("SELECT id,name,city,msg,done,created_at FROM requests ORDER BY done ASC, created_at DESC LIMIT 300").all()).results || [];
     const pend = await env.DB.prepare("SELECT COUNT(*) n FROM requests WHERE done=0").first();
     return json({ requests: rows, pending: (pend?pend.n:0) });
+  }
+  if(p==="/api/stats" && method==="GET"){
+    const banners=(await env.DB.prepare("SELECT id,title,slot,views,clicks FROM banners ORDER BY slot, ord, created_at").all()).results||[];
+    const pr=await env.DB.prepare("SELECT v FROM settings WHERE k='peak'").first();
+    const on=await env.DB.prepare("SELECT COUNT(*) n FROM presence WHERE at > ?").bind(Date.now()-45000).first();
+    return json({ banners, peak: pr?(parseInt(pr.v)||0):0, online: on?on.n:0 });
   }
   if(p==="/api/request/done" && method==="POST"){
     const b = await request.json().catch(()=>({}));

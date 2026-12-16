@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v27 -->
+<!-- build: cloud-v28 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -13,11 +13,13 @@
 <meta property="og:title" content="Rádio Itaitiva — Ao vivo 24h">
 <meta property="og:description" content="Música, informação local e companhia 24 horas no ar. Ouça a Rádio Itaitiva ao vivo.">
 <meta property="og:url" content="https://radio-itaitiva.ln-gestao.workers.dev/">
-<meta property="og:image" content="https://radio-itaitiva.ln-gestao.workers.dev/logo.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://radio-itaitiva.ln-gestao.workers.dev/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Rádio Itaitiva — Ao vivo 24h">
 <meta name="twitter:description" content="Música, notícias locais e companhia 24h no ar.">
-<meta name="twitter:image" content="https://radio-itaitiva.ln-gestao.workers.dev/logo.png">
+<meta name="twitter:image" content="https://radio-itaitiva.ln-gestao.workers.dev/og-cover.png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="logo.png">
 <meta name="claude:search" content="Site e player da Rádio Itaitiva com aba de administrador. O ouvinte dá play, vê o que toca agora, histórico, grade e manda pedidos. O admin define a sequência do AutoDJ, as propagandas (1 a cada X músicas), a grade de programação, os dados da rádio e o endereço do stream (AzuraCast/Icecast). Tema verde limão taiti e azul-marinho.">
@@ -115,6 +117,8 @@
   .sched .show{font-weight:600;font-size:14px;color:var(--navy)}
   .sched .host{color:var(--txt-dim);font-size:12.5px}
   .sched .now-tag{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:1px;color:#fff;background:var(--green);padding:3px 8px;border-radius:20px}
+  .sched .row.on{background:var(--lime-soft);border:1px solid rgba(111,178,58,.4);border-radius:12px;padding:8px 10px;margin:4px -6px}
+  .sched .next-tag{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--green-d);background:#fff;border:1px solid var(--green);padding:3px 8px;border-radius:20px;white-space:nowrap}
 
   footer{text-align:center;color:var(--txt-dim);font-size:13px;margin-top:40px;line-height:1.7}
   footer a{color:var(--green-d);text-decoration:none}
@@ -370,6 +374,11 @@
   .toast{background:var(--navy);color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 14px 34px rgba(0,0,0,.28);font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:9px;animation:toastIn .25s ease}
   @keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
   @media(max-width:560px){ .sticky .svol{display:none} }
+  .banner-stats .stat-row{display:flex;gap:12px;margin:12px 0 4px;flex-wrap:wrap}
+  .banner-stats .stat-mini{flex:1;min-width:120px;background:var(--lime-soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .banner-stats .stat-mini b{display:block;font-family:'Sora';font-size:22px;color:var(--navy);line-height:1}
+  .banner-stats .stat-mini span{font-size:11px;color:var(--txt-dim)}
+  .listcard .metric{font-size:12px;color:var(--green-d);font-weight:700;margin-top:2px}
   /* ===== Responsivo (web + mobile) ===== */
   @media(max-width:980px){
     .wrap{padding:18px 16px 150px}
@@ -516,8 +525,10 @@
         <h2 class="sec" id="pedidos" style="font-size:15px">Mande seu alô / pedido</h2>
         <form id="reqForm">
           <input class="field" id="reqName" placeholder="Seu nome" maxlength="40" required>
+          <input class="field" id="reqCity" placeholder="Bairro / cidade (opcional)" maxlength="60">
           <input class="field" id="reqMsg" placeholder="Música que quer ouvir ou recado" maxlength="120" required>
           <button class="btn" type="submit">Enviar pedido 🍋</button>
+          <button type="button" class="btn ghost" id="reqWhats" style="display:none;margin-top:8px">💬 Mandar no WhatsApp</button>
           <div class="msg-ok" id="reqOk">Pedido enviado! Já vai pro estúdio 🎧</div>
         </form>
       </div>
@@ -771,6 +782,7 @@
         <div class="card">
           <h2 class="sec">Banners / propaganda de clientes (com imagem)</h2>
           <p class="small">Suba a imagem do anunciante. <b>Destaque</b> = banner grande no topo da home. <b>Patrocinador</b> = logo na faixa de publicidade. O link abre o site do cliente ao clicar.</p>
+          <div id="bannerStats" class="banner-stats"></div>
           <div id="bannerList" style="margin:14px 0"></div>
           <span class="lbl">Nova imagem (JPG/PNG/WebP)</span>
           <div class="addrow" style="flex-wrap:wrap">
@@ -1003,7 +1015,7 @@ function renderRequests(pending){
   el.innerHTML=REQS.map(r=>`<div class="req-item${r.done?' done':''}">
       <div class="req-main">
         <div class="req-msg">${esc(r.msg)}</div>
-        <div class="req-meta">por <b>${r.name?esc(r.name):'Anônimo'}</b> · ${reqTime(r.created_at)}</div>
+        <div class="req-meta">por <b>${r.name?esc(r.name):'Anônimo'}</b>${r.city?' · '+esc(r.city):''} · ${reqTime(r.created_at)}</div>
       </div>
       <div class="req-acts">
         <button class="iconbtn" data-reqdone="${r.id}" data-v="${r.done?0:1}" title="${r.done?'Voltar p/ pendente':'Marcar como lido'}">${r.done?'↩':'✓'}</button>
@@ -1023,12 +1035,21 @@ function normProg(){ let changed=false; if(STATE.liveProgram===undefined) STATE.
 function renderBanners(){
   const top=document.getElementById('bannerTop');
   const dest=BANNERS.filter(b=>b.slot==='destaque');
-  top.innerHTML=dest.length?('<div class="ad-cap">Publicidade</div>'+dest.map(b=>`<a ${b.link?`href="${esc(b.link)}" target="_blank" rel="noopener"`:''}><img src="/img/${esc(b.id)}" alt="${esc(b.title||'anúncio')}"></a>`).join('')):'';
+  top.innerHTML=dest.length?('<div class="ad-cap">Publicidade</div>'+dest.map(b=>`<a data-banner="${esc(b.id)}" ${b.link?`href="${esc(b.link)}" target="_blank" rel="noopener"`:''}><img src="/img/${esc(b.id)}" alt="${esc(b.title||'anúncio')}"></a>`).join('')):'';
   const spons=BANNERS.filter(b=>b.slot==='patrocinador');
   const box=document.getElementById('sponsors'), list=document.getElementById('sponsorsList');
-  if(spons.length){ box.classList.remove('hidden'); list.innerHTML=spons.map(b=>`${b.link?`<a href="${esc(b.link)}" target="_blank" rel="noopener">`:''}<img src="/img/${esc(b.id)}" alt="${esc(b.title||'')}">${b.link?'</a>':''}`).join(''); }
+  if(spons.length){ box.classList.remove('hidden'); list.innerHTML=spons.map(b=>`${b.link?`<a data-banner="${esc(b.id)}" href="${esc(b.link)}" target="_blank" rel="noopener">`:''}<img src="/img/${esc(b.id)}" alt="${esc(b.title||'')}">${b.link?'</a>':''}`).join(''); }
   else box.classList.add('hidden');
+  trackBannerViews([...dest,...spons]);
 }
+function trackBannerViews(bs){ if(!CLOUD) return; bs.forEach(b=>{ const k='bv_'+b.id;
+  try{ if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); }catch(e){}
+  try{ fetch('/api/banner-view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:b.id})}); }catch(e){} }); }
+document.addEventListener('click',e=>{ const a=e.target.closest('[data-banner]'); if(!a||!CLOUD) return;
+  const id=a.getAttribute('data-banner'); if(!id) return;
+  try{ const body=JSON.stringify({id});
+    if(navigator.sendBeacon) navigator.sendBeacon('/api/banner-click',new Blob([body],{type:'application/json'}));
+    else fetch('/api/banner-click',{method:'POST',headers:{'Content-Type':'application/json'},body}); }catch(err){} },true);
 /* ---- redes sociais na home: Instagram (manual) + YouTube (automático) ---- */
 function ytDate(s){ try{ const d=new Date(s); if(isNaN(d)) return ''; return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'}); }catch(e){ return ''; } }
 function updateFeedsVisibility(){
@@ -1133,10 +1154,24 @@ function renderNewsAdmin(){ const el=document.getElementById('newsAdminList'); i
       <button class="iconbtn del" data-delnews="${esc(n.id)}" title="Excluir">✕</button></div>`).join('') || '<p class="small">Nenhuma notícia publicada ainda.</p>';
 }
 /* ---- render admin (banners + eventos) ---- */
+let STATS=null;
+async function loadStats(){ if(!CLOUD||!TK) return; try{ STATS=await API.get('/api/stats'); window.__bstats={}; (STATS.banners||[]).forEach(b=>{ window.__bstats[b.id]={views:b.views||0,clicks:b.clicks||0}; }); renderStats(); renderBannerAdmin(); }catch(e){} }
+function renderStats(){ const el=document.getElementById('bannerStats'); if(!el||!STATS) return;
+  const tv=(STATS.banners||[]).reduce((s,b)=>s+(b.views||0),0), tc=(STATS.banners||[]).reduce((s,b)=>s+(b.clicks||0),0);
+  el.innerHTML=`<div class="stat-row">
+    <div class="stat-mini"><b>${STATS.online||0}</b><span>ouvintes agora</span></div>
+    <div class="stat-mini"><b>${STATS.peak||0}</b><span>pico de ouvintes</span></div>
+    <div class="stat-mini"><b>${tv}</b><span>impressões de banners</span></div>
+    <div class="stat-mini"><b>${tc}</b><span>cliques em banners</span></div>
+  </div>`;
+}
 function renderBannerAdmin(){ const el=document.getElementById('bannerList'); if(!el) return;
-  el.innerHTML=BANNERS.filter(b=>b.slot!=='instagram').map(b=>`<div class="listcard"><img class="bthumb" src="/img/${esc(b.id)}" alt="">
-    <div class="body"><div class="tt">${esc(b.title||'(sem nome)')}</div><div class="ss"><span class="slot-tag">${b.slot==='destaque'?'DESTAQUE':'PATROCINADOR'}</span> ${esc(b.link||'')}</div></div>
-    <button class="iconbtn del" data-delbanner="${esc(b.id)}" title="Remover">✕</button></div>`).join('') || '<p class="small">Nenhum banner ainda.</p>';
+  const bs=window.__bstats||{};
+  el.innerHTML=BANNERS.filter(b=>b.slot!=='instagram').map(b=>{ const m=bs[b.id];
+    const metric=m?`<div class="metric">👁 ${m.views} impressões · 🖱 ${m.clicks} cliques${m.views?' · CTR '+((m.clicks/m.views*100)||0).toFixed(1)+'%':''}</div>`:'';
+    return `<div class="listcard"><img class="bthumb" src="/img/${esc(b.id)}" alt="">
+    <div class="body"><div class="tt">${esc(b.title||'(sem nome)')}</div><div class="ss"><span class="slot-tag">${b.slot==='destaque'?'DESTAQUE':'PATROCINADOR'}</span> ${esc(b.link||'')}</div>${metric}</div>
+    <button class="iconbtn del" data-delbanner="${esc(b.id)}" title="Remover">✕</button></div>`; }).join('') || '<p class="small">Nenhum banner ainda.</p>';
 }
 function renderEventAdmin(){ const el=document.getElementById('eventAdminList'); if(!el) return;
   el.innerHTML=EVENTS.map(e=>`<div class="listcard"><div class="num">📅</div>
@@ -1309,13 +1344,42 @@ function renderHistory(){
 
 /* ---------- Render público a partir do STATE ---------- */
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+async function optimizeImage(file, maxDim=1280, quality=0.82){
+  if(!file || !/^image\//.test(file.type) || /svg|gif/.test(file.type)) return file;
+  try{
+    const bmp=await createImageBitmap(file);
+    let w=bmp.width, h=bmp.height; const scale=Math.min(1, maxDim/Math.max(w,h));
+    w=Math.round(w*scale); h=Math.round(h*scale);
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    cv.getContext('2d').drawImage(bmp,0,0,w,h);
+    const blob=await new Promise(res=>cv.toBlob(res,'image/webp',quality));
+    if(!blob || blob.size>=file.size) return file;   // se não ganhou peso, mantém o original
+    return new File([blob], (file.name.replace(/\.[^.]+$/,'')||'img')+'.webp', {type:'image/webp'});
+  }catch(e){ return file; }
+}
+function currentProgIndex(){
+  const sched=STATE.schedule||[]; if(!sched.length) return -1;
+  let h; try{ h=+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'America/Sao_Paulo'}).format(new Date()); }catch(e){ h=new Date().getHours(); }
+  if(isNaN(h)) h=new Date().getHours();
+  const starts=sched.map(s=>{ const m=String(s.time||'').match(/(\d{1,2})/); return m?((+m[1])%24):0; });
+  for(let i=0;i<starts.length;i++){ const st=starts[i], en=starts[(i+1)%starts.length];
+    if(st===en) continue;
+    if(st<en){ if(h>=st && h<en) return i; } else { if(h>=st || h<en) return i; } }
+  return 0;
+}
 function renderPublic(){
   setTxt('bitrate', STATE.radio.bitrate||"128 kbps");
   document.getElementById('footName').textContent=STATE.radio.name;
-  document.getElementById('schedule').innerHTML=STATE.schedule.map(s=>
-    `<div class="row"><div class="when">${esc(s.time)}</div>
+  const autoIdx = STATE.liveProgram ? -1 : currentProgIndex();
+  const nextIdx = (autoIdx>=0 && STATE.schedule.length) ? (autoIdx+1)%STATE.schedule.length : -1;
+  document.getElementById('schedule').innerHTML=STATE.schedule.map((s,i)=>{
+    const onair = (s.id&&s.id===STATE.liveProgram) || i===autoIdx;
+    const tag = onair?'<span class="now-tag">NO AR</span>':(i===nextIdx?'<span class="next-tag">a seguir</span>':'');
+    return `<div class="row${onair?' on':''}"><div class="when">${esc(s.time)}</div>
      <div><div class="show">${esc(s.show)}</div><div class="host">${esc(s.host)}</div></div>
-     ${s.id&&s.id===STATE.liveProgram?'<span class="now-tag">NO AR</span>':''}</div>`).join('') || '<p class="small">Sem programação.</p>';
+     ${tag}</div>`;
+  }).join('') || '<p class="small">Sem programação.</p>';
+  const rw=document.getElementById('reqWhats'); if(rw) rw.style.display=zapDigits()?'inline-flex':'none';
   const ic={instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>',
     whatsapp:'<path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 0 1 0 16 8 8 0 0 1-4-1l-.4-.2-2.3.6.6-2.2-.2-.4A8 8 0 0 1 12 4z"/>',
     youtube:'<path d="M23 12s0-3.5-.4-5.1a2.6 2.6 0 0 0-1.8-1.8C19.1 4.6 12 4.6 12 4.6s-7.1 0-8.8.5A2.6 2.6 0 0 0 1.4 6.9C1 8.5 1 12 1 12s0 3.5.4 5.1a2.6 2.6 0 0 0 1.8 1.8c1.7.5 8.8.5 8.8.5s7.1 0 8.8-.5a2.6 2.6 0 0 0 1.8-1.8C23 15.5 23 12 23 12zM9.8 15.3V8.7l5.7 3.3z"/>'};
@@ -1534,7 +1598,7 @@ function route(){
   if(admin){ const unlocked=!!currentUser();
     document.getElementById('gate').classList.toggle('hidden',unlocked);
     document.getElementById('adminBody').classList.toggle('hidden',!unlocked);
-    if(unlocked){ renderAdmin(); renderUsers(); if(CLOUD){ renderBannerAdmin(); renderEventAdmin(); renderNewsAdmin(); } } else document.getElementById('gateUser').focus();
+    if(unlocked){ renderAdmin(); renderUsers(); if(CLOUD){ renderBannerAdmin(); renderEventAdmin(); renderNewsAdmin(); loadStats(); } } else document.getElementById('gateUser').focus();
   }
 }
 window.addEventListener('hashchange',route);
@@ -1553,7 +1617,7 @@ async function doLogin(){
   if(CLOUD){
     const {ok,data}=await API.login(u,p);
     if(ok && data.token){ TK=data.token; sessionStorage.setItem('itaitiva_token',TK); sessionStorage.setItem('itaitiva_admin',data.user); sessionStorage.setItem('itaitiva_role',data.role||'');
-      hideErr('gateErr'); document.getElementById('gatePass').value=''; await loadUsers(); loadRequests(); route(); }
+      hideErr('gateErr'); document.getElementById('gatePass').value=''; await loadUsers(); loadRequests(); loadStats(); route(); }
     else document.getElementById('gateErr').style.display='block';
     return;
   }
@@ -1633,6 +1697,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
   t.classList.add('active'); document.querySelector(`.panel[data-panel="${t.dataset.p}"]`).classList.add('active');
   if(t.dataset.p==='requests') loadRequests();
+  if(t.dataset.p==='banners') loadStats();
 });
 (function wireRequests(){
   const rl=document.getElementById('reqReload'); if(rl) rl.onclick=loadRequests;
@@ -1753,7 +1818,7 @@ document.getElementById('upBanner').onclick=async ()=>{
   const inp=document.getElementById('upBannerFile'); const f=inp.files[0]; const msg=document.getElementById('upBannerMsg');
   if(!f){ msg.textContent='Escolha uma imagem.'; return; }
   msg.textContent='Enviando imagem…';
-  const fd=new FormData(); fd.append('file',f); fd.append('title',val('upBannerTitle')); fd.append('link',val('upBannerLink')); fd.append('slot',document.getElementById('upBannerSlot').value);
+  const fd=new FormData(); fd.append('file',await optimizeImage(f)); fd.append('title',val('upBannerTitle')); fd.append('link',val('upBannerLink')); fd.append('slot',document.getElementById('upBannerSlot').value);
   const {ok,data}=await API.uploadTo('/api/banner',fd);
   if(ok){ msg.textContent='✓ Banner enviado!'; inp.value=''; document.getElementById('upBannerTitle').value=''; document.getElementById('upBannerLink').value=''; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
   else msg.textContent='Erro: '+(data.error||'falha');
@@ -1763,7 +1828,7 @@ document.getElementById('upInsta').onclick=async ()=>{
   if(!f){ msg.textContent='Escolha uma imagem.'; return; }
   if(BANNERS.filter(b=>b.slot==='instagram').length>=3){ msg.textContent='Máximo de 3 posts. Remova um antes de adicionar outro.'; return; }
   msg.textContent='Enviando…';
-  const fd=new FormData(); fd.append('file',f); fd.append('title',val('upInstaTitle')); fd.append('link',val('upInstaLink')); fd.append('slot','instagram');
+  const fd=new FormData(); fd.append('file',await optimizeImage(f)); fd.append('title',val('upInstaTitle')); fd.append('link',val('upInstaLink')); fd.append('slot','instagram');
   const {ok,data}=await API.uploadTo('/api/banner',fd);
   if(ok){ msg.textContent='✓ Post adicionado!'; inp.value=''; document.getElementById('upInstaTitle').value=''; document.getElementById('upInstaLink').value=''; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
   else msg.textContent='Erro: '+(data.error||'falha');
@@ -1812,7 +1877,7 @@ document.getElementById('addNews').onclick=async ()=>{
   fd.append('body',document.getElementById('nwBody').value.trim());
   fd.append('link',val('nwLink'));
   fd.append('featured',document.getElementById('nwFeatured').checked?'1':'0');
-  const f=document.getElementById('nwFile').files[0]; if(f) fd.append('file',f);
+  const f=document.getElementById('nwFile').files[0]; if(f) fd.append('file',await optimizeImage(f,1600,0.85));
   let res;
   if(editingNewsId){ fd.append('id',editingNewsId); res=await API.uploadTo('/api/news-update',fd); }
   else { res=await API.uploadTo('/api/news',fd); }
@@ -1835,11 +1900,16 @@ let lastVol=80;
 { const mb=document.getElementById('muteBtn'); if(mb) mb.onclick=()=>{ const v=document.getElementById('vol'); if(!v) return;
   if(+v.value>0){lastVol=v.value;v.value=0;}else{v.value=lastVol;} setVolume(v.value); }; }
 document.getElementById('reqForm').onsubmit=async e=>{ e.preventDefault();
-  const name=document.getElementById('reqName').value.trim(), msg=document.getElementById('reqMsg').value.trim();
+  const name=document.getElementById('reqName').value.trim(), city=document.getElementById('reqCity').value.trim(), msg=document.getElementById('reqMsg').value.trim();
   if(!msg) return;
-  if(CLOUD){ try{ await fetch('/api/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,msg})}); }catch(err){} }
+  if(CLOUD){ try{ await fetch('/api/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,city,msg})}); }catch(err){} }
   document.getElementById('reqOk').style.display='block'; e.target.reset();
   setTimeout(()=>document.getElementById('reqOk').style.display='none',4000); };
+function zapDigits(){ const w=(STATE.social&&STATE.social.whatsapp)||''; const d=String(w).replace(/\D/g,''); return d.length>=10?d:''; }
+document.getElementById('reqWhats').onclick=()=>{ const d=zapDigits(); if(!d) return;
+  const name=document.getElementById('reqName').value.trim(), city=document.getElementById('reqCity').value.trim(), msg=document.getElementById('reqMsg').value.trim();
+  let t='Olá! Pedido pra Rádio Itaitiva 🍋'; if(name) t+='\nNome: '+name; if(city) t+='\nDe: '+city; if(msg) t+='\nPedido: '+msg;
+  window.open('https://wa.me/'+d+'?text='+encodeURIComponent(t),'_blank','noopener'); };
 
 /* ---------- Boot ---------- */
 /* ---------- Intro / splash (canvas de limões taiti) ---------- */
