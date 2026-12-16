@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v26 -->
+<!-- build: cloud-v27 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -7,6 +7,19 @@
 <meta name="theme-color" content="#17183E">
 <title>Rádio Itaitiva</title>
 <link rel="icon" type="image/png" href="logo.png">
+<meta name="description" content="Rádio Itaitiva — música, notícias locais e companhia 24 horas no ar, ao vivo.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rádio Itaitiva">
+<meta property="og:title" content="Rádio Itaitiva — Ao vivo 24h">
+<meta property="og:description" content="Música, informação local e companhia 24 horas no ar. Ouça a Rádio Itaitiva ao vivo.">
+<meta property="og:url" content="https://radio-itaitiva.ln-gestao.workers.dev/">
+<meta property="og:image" content="https://radio-itaitiva.ln-gestao.workers.dev/logo.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Rádio Itaitiva — Ao vivo 24h">
+<meta name="twitter:description" content="Música, notícias locais e companhia 24h no ar.">
+<meta name="twitter:image" content="https://radio-itaitiva.ln-gestao.workers.dev/logo.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="logo.png">
 <meta name="claude:search" content="Site e player da Rádio Itaitiva com aba de administrador. O ouvinte dá play, vê o que toca agora, histórico, grade e manda pedidos. O admin define a sequência do AutoDJ, as propagandas (1 a cada X músicas), a grade de programação, os dados da rádio e o endereço do stream (AzuraCast/Icecast). Tema verde limão taiti e azul-marinho.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1146,6 +1159,14 @@ function setNowUI(item){ nowAd=item.ad;
   const badge=document.getElementById('liveBadge'), ltxt=document.getElementById('liveTxt');
   if(ltxt){ ltxt.textContent=item.ad?"Intervalo":(item.program?item.program:"No ar"); }
   if(badge){ badge.classList.toggle('ad',!!item.ad); }
+  updateMediaSession(item.t, item.a+(item.ad?'':' • ao vivo'));
+}
+function updateMediaSession(title,artist){
+  if(!('mediaSession' in navigator)) return;
+  try{ navigator.mediaSession.metadata=new MediaMetadata({
+    title:title||'Rádio Itaitiva', artist:artist||'Ao vivo', album:'Rádio Itaitiva',
+    artwork:[{src:location.origin+'/logo.png',sizes:'512x512',type:'image/png'},{src:location.origin+'/logo.png',sizes:'192x192',type:'image/png'}]
+  }); }catch(e){}
 }
 async function cloudTick(startAudio){
   let np; try{ np=await API.now(); }catch(e){ return; }
@@ -1231,6 +1252,7 @@ function startCloudAudio(){ if(!player) player=document.getElementById('player')
 function startDemoAudio(){ ensureCtx(); audioCtx.resume(); startSynth(); loop(); }
 function play(){ playing=true; body.classList.remove('paused'); setIcons(true);
   if(!player) player=document.getElementById('player');
+  try{ if('mediaSession' in navigator) navigator.mediaSession.playbackState='playing'; }catch(e){}
   if(CLOUD){ startCloudAudio(); }
   else if(cloudResolved){ startDemoAudio(); }
   else {
@@ -1241,6 +1263,7 @@ function play(){ playing=true; body.classList.remove('paused'); setIcons(true);
     cloudReady.then(()=>{ if(!playing) return; if(CLOUD) startCloudAudio(); else startDemoAudio(); });
   } }
 function pause(){ playing=false; body.classList.add('paused'); setIcons(false);
+  try{ if('mediaSession' in navigator) navigator.mediaSession.playbackState='paused'; }catch(e){}
   if(CLOUD){ if(player) player.pause(); } else { stopSynth(); } }
 /* visualizador do modo nuvem (independente do Web Audio) */
 function cloudViz(){ if(!playing || !CLOUD) return; const on = player && !player.paused;
@@ -1801,6 +1824,11 @@ document.getElementById('addNews').onclick=async ()=>{
 /* ---------- Eventos player ---------- */
 { const pb=document.getElementById('playBtn'); if(pb) pb.onclick=toggle; }
 document.getElementById('playBtn2').onclick=toggle;
+if('mediaSession' in navigator){ try{
+  navigator.mediaSession.setActionHandler('play',()=>{ if(!playing) toggle(); });
+  navigator.mediaSession.setActionHandler('pause',()=>{ if(playing) toggle(); });
+  navigator.mediaSession.setActionHandler('stop',()=>{ if(playing) toggle(); });
+}catch(e){} }
 { const hp=document.getElementById('heroPlay'); if(hp) hp.onclick=toggle; }
 { const vo=document.getElementById('vol'); if(vo) vo.oninput=e=>setVolume(e.target.value); }
 let lastVol=80;
