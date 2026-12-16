@@ -2,7 +2,7 @@
 
 > Documento vivo de contexto. Serve para **retomar o trabalho do zero** caso o chat feche
 > ou o PC desligue. Atualizar sempre que algo importante mudar.
-> Última atualização: **16/12/2026** — build atual **cloud-v28**.
+> Última atualização: **16/12/2026** — build atual **cloud-v30**.
 
 ---
 
@@ -107,10 +107,21 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
   para WebP no navegador antes do upload (economia de espaço no R2).
 - **Compartilhamento (Open Graph)**: capa `og-cover.png` (1200×630) aparece ao colar o link no
   WhatsApp/redes (`twitter:card = summary_large_image`).
+- **Giro de Notícias (Brasil 61)**: na home, bloco com 3 notícias por vez **rodando a cada 8s**, puxadas
+  do feed gratuito e de **livre reprodução** da agência Brasil 61 (RSS `https://brasil61.com/rss`).
+  O Worker busca, filtra (separa notícia × tempo × loteria) e guarda em **cache de 30 min**
+  (`settings` chave `b61cache`); o navegador só recebe um JSON leve. Crédito "Fonte: Brasil 61".
+  ⚠️ Só **texto/imagem** é livre; os **áudios** do Brasil 61 exigem cadastro (não usados).
+- **Previsão do Tempo (Brasil 61)**: bloco separado na home com a previsão por região (Sul, Sudeste,
+  Centro-Oeste, Norte, Nordeste), do mesmo feed.
+- **Previsão local do ouvinte**: chip no **canto superior direito** com o tempo **da cidade do próprio
+  ouvinte** — detecta a localização **automaticamente pelo IP (Cloudflare `request.cf`)**, sem pedir
+  permissão, e busca temperatura/umidade/vento na **Open-Meteo** (grátis, sem chave). Endpoint
+  `/api/weather`, atualiza a cada 15 min.
 
 ## 7. Tabelas do banco (D1)
 `tracks` (id, kind[music/ad], title, artist, r2key, duration, ord, license, credit, **program**, created_at),
-`settings` (k,v — guarda o "state": rádio, autodj, ads, schedule, social, liveProgram, ytcache),
+`settings` (k,v — guarda o "state": rádio, autodj, ads, schedule, social, liveProgram, ytcache, **b61cache**, **peak**),
 `users` (u,h,role), `sessions` (token,u,expires), `banners` (…, **views**, **clicks**), `events`, `news`,
 `presence` (sid,at,playing), `requests` (id,name,**city**,msg,done,created_at — pedidos dos ouvintes).
 > A grade (`schedule`) e o pico de ouvintes (`peak`) ficam dentro de `settings` (chaves `state` e `peak`).
@@ -144,6 +155,10 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
   cidade + atalho WhatsApp, grade entra no ar por horário (Brasília), otimização de imagens no upload,
   capa de compartilhamento `og-cover.png` (summary_large_image) e **grade inicial de 6 blocos** semeada
   (Manhã Itaitiva, Sua Música, Jornal do Meio-Dia, Tarde Itaitiva, Conexão Noite, Madrugada Itaitiva).
+- **v29** — Giro de Notícias (3 por vez rodando) + Previsão do Tempo por região, do feed gratuito
+  Brasil 61 (`/api/brasil61`, cache 30 min no Worker). Crédito "Fonte: Brasil 61".
+- **v30** — Previsão local do ouvinte no canto superior direito: cidade detectada pelo IP
+  (Cloudflare geo) + Open-Meteo (temperatura/umidade/vento), endpoint `/api/weather`.
 
 ## 10. Ideias / pendências abertas
 - **Domínio próprio** — adiado até ter receita (hoje o endereço é o `.workers.dev`). Quando for a hora:

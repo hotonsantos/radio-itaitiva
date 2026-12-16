@@ -244,6 +244,65 @@ async function fetchYtVideos(channelId, max=3){
   return out;
 }
 
+// ---------- Brasil 61 (feed de notícias gratuito, livre reprodução) ----------
+function b61Field(block, tag){
+  const m = block.match(new RegExp("<"+tag+">([\\s\\S]*?)<\\/"+tag+">"));
+  if(!m) return "";
+  let v = m[1].trim();
+  const cd = v.match(/^<!\[CDATA\[([\s\S]*?)\]\]>$/); if(cd) v = cd[1].trim();
+  return decodeXml(v).trim();
+}
+function b61Classify(title){
+  const t = (title||"").toLowerCase();
+  if(t.startsWith("previsão do tempo") || t.startsWith("previsao do tempo")) return "tempo";
+  if(/(loteria|lotof[aá]cil|mega-?sena|quina|resultado da lot|timemania|dupla sena|dia de sorte|milion[aá]ria)/.test(t)) return "loteria";
+  return "noticia";
+}
+async function fetchBrasil61(){
+  const xml = await robustText("https://brasil61.com/rss");
+  if(!xml) return null;
+  const news = [], weather = [];
+  for(const raw of String(xml).split("<item>").slice(1)){
+    const block = raw.split("</item>")[0];
+    const title = b61Field(block, "title");
+    if(!title) continue;
+    const link = b61Field(block, "link");
+    const date = b61Field(block, "pubDate");
+    let img = (block.match(/<media:thumbnail[^>]*url="([^"]+)"/)||[])[1]
+           || (block.match(/<media:content[^>]*url="([^"]+)"/)||[])[1]
+           || (block.match(/<img[^>]+src="([^"]+)"/)||[])[1] || "";
+    const kind = b61Classify(title);
+    if(kind==="tempo"){
+      if(weather.length<6){
+        const reg = (title.match(/(Centro-Oeste|Sudeste|Nordeste|Norte|Sul)/)||[])[1] || "";
+        weather.push({ title, link, date, region:reg });
+      }
+    } else if(kind==="noticia"){
+      if(news.length<9) news.push({ title, link, date, img });
+    }
+    if(news.length>=9 && weather.length>=6) break;
+  }
+  return { news, weather };
+}
+
+// ---------- Previsão do tempo (Open-Meteo, grátis e sem chave) ----------
+function wmo(code){
+  const c = Number(code);
+  if(c===0) return { icon:"☀️", desc:"Céu limpo" };
+  if(c===1||c===2) return { icon:"⛅", desc:"Parcialmente nublado" };
+  if(c===3) return { icon:"☁️", desc:"Nublado" };
+  if(c===45||c===48) return { icon:"🌫️", desc:"Névoa" };
+  if(c>=51&&c<=57) return { icon:"🌦️", desc:"Garoa" };
+  if(c>=61&&c<=65) return { icon:"🌧️", desc:"Chuva" };
+  if(c===66||c===67) return { icon:"🌧️", desc:"Chuva congelante" };
+  if(c>=71&&c<=77) return { icon:"❄️", desc:"Neve" };
+  if(c>=80&&c<=82) return { icon:"🌦️", desc:"Pancadas de chuva" };
+  if(c===85||c===86) return { icon:"🌨️", desc:"Pancadas de neve" };
+  if(c===95) return { icon:"⛈️", desc:"Tempestade" };
+  if(c===96||c===99) return { icon:"⛈️", desc:"Tempestade com granizo" };
+  return { icon:"🌡️", desc:"Tempo agora" };
+}
+
 // ---------- API ----------
 async function api(request, env, url){
   await ensureInit(env);
@@ -336,6 +395,45 @@ async function api(request, env, url){
       }
     }catch(e){}
     return json({ videos, channelId:id||c.id||"" });
+  }
+  if(p==="/api/brasil61" && method==="GET"){
+    const st = await getState(env);
+    const c = st.b61cache || {};
+    // cache de 30 min → responde na hora
+    if(c.at && (Date.now()-c.at) < 30*60*1000 && (Array.isArray(c.news) || Array.isArray(c.weather))){
+      return json({ news:c.news||[], weather:c.weather||[], cached:true });
+    }
+    const fresh = await fetchBrasil61();
+    // se falhar a busca, mantém o último cache bom (nunca sobrescreve com vazio)
+    if(!fresh || (!fresh.news.length && !fresh.weather.length)){
+      return json({ news:c.news||[], weather:c.weather||[], cached:true });
+    }
+    try{ await setState(env, { ...st, b61cache:{ news:fresh.news, weather:fresh.weather, at:Date.now() } }); }catch(e){}
+    return json({ news:fresh.news, weather:fresh.weather });
+  }
+  if(p==="/api/weather" && method==="GET"){
+    const cf = request.cf || {};
+    const qs = url.searchParams;
+    const lat = qs.get("lat") || cf.latitude;
+    const lon = qs.get("lon") || cf.longitude;
+    const city = qs.get("city") || cf.city || cf.region || "";
+    const region = cf.region || "";
+    if(lat===undefined || lat===null || lat==="" || lon===undefined || lon===null || lon==="") return json({ ok:false });
+    try{
+      const wu = "https://api.open-meteo.com/v1/forecast?latitude="+encodeURIComponent(lat)+"&longitude="+encodeURIComponent(lon)
+        + "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto";
+      const r = await fetch(wu, { cf:{ cacheTtl:900, cacheEverything:true } });
+      if(!r.ok) return json({ ok:false });
+      const d = await r.json();
+      const cur = d.current || {};
+      if(cur.temperature_2m===undefined) return json({ ok:false });
+      const w = wmo(cur.weather_code);
+      return json({ ok:true, city, region,
+        temp: Math.round(cur.temperature_2m),
+        humidity: Math.round(cur.relative_humidity_2m),
+        wind: Math.round(cur.wind_speed_10m),
+        code: cur.weather_code, icon:w.icon, desc:w.desc });
+    }catch(e){ return json({ ok:false }); }
   }
   if(p==="/api/login" && method==="POST"){
     const { u, p:pass } = await request.json().catch(()=>({}));

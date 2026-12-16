@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v28 -->
+<!-- build: cloud-v30 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -365,6 +365,31 @@
   .hn-all{display:block;text-align:center;margin:8px 2px 4px;font-weight:700;font-size:12.5px;color:var(--green-d);text-decoration:none}
   .grid-one{margin-bottom:20px}
   .grid-one .card{width:100%}
+  /* Giro de Notícias (Brasil 61) */
+  .b61grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:720px){ .b61grid{grid-template-columns:1fr} }
+  .b61-item{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;background:var(--card);transition:.16s;opacity:0;animation:b61in .4s forwards}
+  @keyframes b61in{to{opacity:1}}
+  .b61-item:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(18,53,36,.12)}
+  .b61-item .b61-img{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--lime-soft)}
+  .b61-item .b61-bd{padding:11px 13px 13px}
+  .b61-item .b61-bd b{display:block;color:var(--navy);font-size:14px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .b61-item .b61-bd small{display:block;margin-top:7px;color:var(--txt-dim);font-size:11px;font-weight:600}
+  /* Previsão do tempo */
+  .tempogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+  .tempo-item{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--lime-soft);text-decoration:none;display:block;transition:.14s}
+  .tempo-item:hover{background:#fff;box-shadow:0 8px 20px rgba(18,53,36,.1)}
+  .tempo-item .t-reg{font-weight:800;color:var(--green-d);font-size:13px;display:flex;align-items:center;gap:6px}
+  .tempo-item .t-desc{margin-top:5px;color:var(--navy);font-size:12.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  /* previsão local (canto superior direito) */
+  .wx-strip{display:flex;justify-content:flex-end;padding:2px 22px 0;max-width:1180px;margin:0 auto;width:100%}
+  .wx-chip{display:inline-flex;align-items:center;gap:9px;text-decoration:none;background:linear-gradient(135deg,var(--lime-soft),#fff);border:1px solid var(--line);border-radius:999px;padding:6px 14px;box-shadow:0 4px 14px rgba(18,53,36,.08);transition:.16s}
+  .wx-chip:hover{box-shadow:0 8px 20px rgba(18,53,36,.14);transform:translateY(-1px)}
+  .wx-chip .wx-ic{font-size:19px;line-height:1}
+  .wx-chip b{color:var(--navy);font-size:15px;font-weight:800}
+  .wx-chip .wx-pl{color:var(--green-d);font-weight:700;font-size:12.5px}
+  .wx-chip .wx-meta{color:var(--txt-dim);font-size:11.5px;font-weight:600;border-left:1px solid var(--line);padding-left:9px}
+  @media(max-width:560px){ .wx-strip{justify-content:center;padding-top:6px} .wx-chip .wx-meta{display:none} }
   /* volume no player do rodapé */
   .sticky .svol{display:flex;align-items:center;gap:8px;flex:0 0 auto;color:var(--navy)}
   .sticky .svol svg{width:20px;height:20px;cursor:pointer;flex:0 0 auto}
@@ -492,6 +517,9 @@
       <a class="admin-link" href="#admin">⚙ Admin</a>
     </nav>
   </header>
+  <div class="wx-strip">
+    <a id="wxChip" class="wx-chip hidden" href="https://brasil61.com/noticias/tempo" target="_blank" rel="noopener"></a>
+  </div>
 
   <!-- ================= VISÃO PÚBLICA ================= -->
   <div id="publicView">
@@ -547,6 +575,18 @@
     <section id="newsSec" class="card hidden" style="margin-top:20px">
       <h2 class="sec">📰 Notícias <span id="newsCatLabel" class="small" style="font-weight:600;color:var(--txt-dim)"></span></h2>
       <div class="newsgrid" id="newsList"></div>
+    </section>
+
+    <section id="b61Sec" class="card hidden" style="margin-top:20px">
+      <h2 class="sec">🗞️ Giro de Notícias <span class="small" style="font-weight:600;color:var(--txt-dim)">• Brasil 61</span></h2>
+      <div class="b61grid" id="b61News"></div>
+      <a class="feed-cta" href="https://brasil61.com/noticias" target="_blank" rel="noopener">Fonte: Brasil 61 — ver mais →</a>
+    </section>
+
+    <section id="tempoSec" class="card hidden" style="margin-top:20px">
+      <h2 class="sec">🌦️ Previsão do Tempo <span class="small" style="font-weight:600;color:var(--txt-dim)">• por região</span></h2>
+      <div class="tempogrid" id="tempoList"></div>
+      <a class="feed-cta" href="https://brasil61.com/noticias/tempo" target="_blank" rel="noopener">Fonte: Brasil 61 →</a>
     </section>
 
     <section id="socialFeeds" class="feeds hidden">
@@ -988,7 +1028,7 @@ function hydrate(st){
   STATE.ads.items = STATE._ads.filter(a=>!a.program);
   BANNERS = st.banners||[]; EVENTS = st.events||[]; NEWS = st.news||[];
 }
-async function reloadState(){ try{ const st=await API.state(); hydrate(st); renderPublic(); renderBanners(); renderSocialFeeds(); renderYouTube(); renderEvents(); renderNews();
+async function reloadState(){ try{ const st=await API.state(); hydrate(st); renderPublic(); renderBanners(); renderSocialFeeds(); renderYouTube(); renderB61(); renderEvents(); renderNews();
   if(location.hash==='#admin' && currentUser()){ renderAdmin(); renderBannerAdmin(); renderInstaAdmin(); renderEventAdmin(); renderNewsAdmin(); } }catch(e){} }
 async function loadUsers(){ try{ const r=await API.get('/api/users'); usersCache=r.users||[]; renderUsers(); }catch(e){} }
 let REQS=[], lastPendingSeen=null, reqPollTimer=null;
@@ -1082,6 +1122,48 @@ async function renderYouTube(){
     } else card.classList.add('hidden');
   }catch(e){ card.classList.add('hidden'); }
   updateFeedsVisibility();
+}
+/* ---- Giro de Notícias + Previsão do Tempo (Brasil 61, automático) ---- */
+let B61_NEWS=[], b61Rot=0, b61Timer=null;
+function b61Date(s){ try{ const d=new Date(s); if(isNaN(d)) return ''; return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+function paintB61(){ const grid=document.getElementById('b61News'); if(!grid||!B61_NEWS.length) return;
+  const n=B61_NEWS.length, start=b61Rot%n, pick=[];
+  for(let i=0;i<Math.min(3,n);i++) pick.push(B61_NEWS[(start+i)%n]);
+  grid.innerHTML=pick.map(it=>`<a class="b61-item" href="${esc(it.link)}" target="_blank" rel="noopener">
+    ${it.img?`<img class="b61-img" src="${esc(it.img)}" alt="" loading="lazy">`:'<div class="b61-img"></div>'}
+    <div class="b61-bd"><b>${esc(it.title)}</b><small>${b61Date(it.date)} · Brasil 61</small></div></a>`).join('');
+}
+async function renderB61(){
+  const sec=document.getElementById('b61Sec'), tsec=document.getElementById('tempoSec');
+  if(!sec) return;
+  try{
+    const d=await fetch('/api/brasil61').then(r=>r.json());
+    B61_NEWS=(d&&d.news)||[];
+    if(B61_NEWS.length){ b61Rot=0; paintB61(); sec.classList.remove('hidden');
+      if(b61Timer) clearInterval(b61Timer);
+      if(B61_NEWS.length>3) b61Timer=setInterval(()=>{ b61Rot=(b61Rot+3)%B61_NEWS.length; paintB61(); }, 8000);
+    } else sec.classList.add('hidden');
+    const weather=(d&&d.weather)||[];
+    if(tsec){ const tl=document.getElementById('tempoList');
+      if(weather.length&&tl){ tl.innerHTML=weather.map(w=>`<a class="tempo-item" href="${esc(w.link)}" target="_blank" rel="noopener">
+        <div class="t-reg">📍 ${esc(w.region||'Brasil')}</div><div class="t-desc">${esc(w.title)}</div></a>`).join('');
+        tsec.classList.remove('hidden'); }
+      else tsec.classList.add('hidden');
+    }
+  }catch(e){ sec.classList.add('hidden'); if(tsec) tsec.classList.add('hidden'); }
+}
+/* ---- Previsão local do ouvinte (geolocalização automática + Open-Meteo) ---- */
+async function loadWeather(){
+  const chip=document.getElementById('wxChip'); if(!chip) return;
+  try{
+    const d=await fetch('/api/weather').then(r=>r.json());
+    if(!d||!d.ok||d.temp==null){ chip.classList.add('hidden'); return; }
+    chip.innerHTML=`<span class="wx-ic">${d.icon||'🌡️'}</span><b>${d.temp}°C</b>`+
+      `${d.city?`<span class="wx-pl">${esc(d.city)}</span>`:''}`+
+      `<span class="wx-meta">💧 ${d.humidity}% · 🌬️ ${d.wind} km/h</span>`;
+    chip.title=`${d.desc||'Tempo agora'}${d.city?(' em '+d.city):''} — umidade ${d.humidity}%, vento ${d.wind} km/h`;
+    chip.classList.remove('hidden');
+  }catch(e){ chip.classList.add('hidden'); }
 }
 function renderInstaAdmin(){ const el=document.getElementById('instaList'); if(!el) return;
   const ig=BANNERS.filter(b=>b.slot==='instagram');
@@ -1771,7 +1853,7 @@ document.getElementById('saveBtn').onclick=async ()=>{
   STATE.stream.streamUrl=val('rStream'); STATE.stream.nowPlayingApi=val('rApi');
   STATE.social.instagram=val('sInsta')||(CLOUD?'':'#'); STATE.social.whatsapp=val('sZap')||(CLOUD?'':'#'); STATE.social.youtube=val('sYt')||(CLOUD?'':'#');
   if(CLOUD){ await saveSettings(); } else { save(); }
-  renderPublic(); renderSocialFeeds(); renderYouTube();
+  renderPublic(); renderSocialFeeds(); renderYouTube(); renderB61();
   const f=document.getElementById('savedFlash'); f.classList.add('show'); setTimeout(()=>f.classList.remove('show'),1800);
 };
 document.getElementById('resetBtn').onclick=()=>{ if(CLOUD){ alert('No modo nuvem, remova itens individualmente.'); return; } STATE=structuredClone(DEFAULT_STATE); save(); renderAdmin(); renderPublic(); };
@@ -2006,7 +2088,7 @@ function introLoop(){
   try{ const r=await fetch('/api/state'); if(r.ok) st=await r.json(); }catch(e){}
   if(st && st.cloud){
     CLOUD=true; document.body.classList.add('cloud');
-    hydrate(st); renderPublic(); renderBanners(); renderSocialFeeds(); renderYouTube(); renderEvents(); renderNews();
+    hydrate(st); renderPublic(); renderBanners(); renderSocialFeeds(); renderYouTube(); renderB61(); renderEvents(); renderNews();
     if(TK){ await loadUsers(); loadRequests(); }
     cloudTick(false); cloudPollTimer=setInterval(()=>cloudTick(false),20000);
   } else {
@@ -2014,6 +2096,8 @@ function introLoop(){
     histTimer=setInterval(()=>advance(false),16000);
   }
   cloudResolved=true; try{ _cloudReadyR(); }catch(e){}
+  // previsão local do ouvinte (geolocalização automática) — atualiza a cada 15 min
+  if(CLOUD){ loadWeather(); setInterval(loadWeather, 15*60*1000); }
   // ouvintes reais: cada aba manda um heartbeat e recebe quantos estão conectados agora
   const listenersEl=document.getElementById('listeners');
   let SID=''; try{ SID=sessionStorage.getItem('rsid')||''; if(!SID){ SID='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); sessionStorage.setItem('rsid',SID); } }catch(e){ SID='s'+Math.random().toString(36).slice(2,10); }
