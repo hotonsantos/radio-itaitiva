@@ -123,11 +123,13 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
     e `... restore radio-itaitiva --timestamp=<ISO>` (ou `--bookmark=<id>`).
   - ⚠️ A restauração reverte o **banco INTEIRO** àquele ponto (perde o que mudou depois).
   - Lição: antes de testes pesados, evitar operações que apaguem em massa; o restore salva.
-- **16/12/2026 — senha do Admin revertida pelo Time Travel**: o restore do banco voltou a tabela
-  `users` a um ponto anterior, então a senha definida depois desse ponto deixou de valer (login 401).
-  Lição: depois de um Time Travel, **reconferir/redefinir a senha**. Para semear dados sem depender de
-  login, dá para editar o `state` direto no D1 (ler `settings` chave `state`, mesclar e regravar) — foi
-  assim que a grade inicial foi inserida preservando `social` e as outras chaves.
+- **Login — nomes dos campos**: o endpoint `POST /api/login` espera o corpo **`{ u, p }`** (não
+  `{ user, pass }`). Mandar o nome errado dá **401 "Usuário ou senha incorretos"** mesmo com a senha
+  certa. A senha é **SHA-256 simples, sem sal** (`users.h`); dá para conferir offline comparando
+  `sha256(senha)` com o hash salvo, sem precisar criar sessão.
+- **Semear dados sem login**: dá para editar o `state` direto no D1 (ler `settings` chave `state`,
+  mesclar em memória e regravar com `UPDATE`) — foi assim que a **grade inicial** foi inserida
+  preservando `social` e as outras chaves (evita a corrida com login/sessão).
 
 ## 9. Histórico de versões recentes
 - **v21** — Página dedicada por programa (upload de músicas/propagandas próprias).
