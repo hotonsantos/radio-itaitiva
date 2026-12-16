@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v9 -->
+<!-- build: cloud-v10 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -42,8 +42,9 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
     padding:24px;position:relative;overflow:hidden;box-shadow:0 18px 40px -26px rgba(23,24,62,.25)}
   .hero .card:first-child{background:linear-gradient(160deg,#fff,#FAFDF4)}
-  .now{display:flex;gap:22px;align-items:center}
-  .art{width:150px;height:150px;flex:0 0 auto;border-radius:16px;position:relative;overflow:hidden;
+  .hero .card{padding:18px}
+  .now{display:flex;gap:16px;align-items:center}
+  .art{width:92px;height:92px;flex:0 0 auto;border-radius:14px;position:relative;overflow:hidden;
     background:linear-gradient(135deg,var(--green),var(--navy));box-shadow:0 20px 40px -20px rgba(23,24,62,.5)}
   .art svg{position:absolute;inset:0;width:100%;height:100%}
   .art .disc{animation:spin 8s linear infinite;transform-origin:center}
@@ -54,17 +55,17 @@
   .live.ad{background:var(--navy)}
   .live .dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:pulse 1.3s infinite}
   @keyframes pulse{50%{opacity:.25}}
-  .np-title{font-family:'Sora';font-weight:700;font-size:24px;line-height:1.15;margin-bottom:5px;color:var(--navy)}
-  .np-artist{color:var(--green-d);font-weight:600;font-size:15px;margin-bottom:14px}
-  .viz{display:flex;align-items:flex-end;gap:3px;height:34px}
+  .np-title{font-family:'Sora';font-weight:700;font-size:18px;line-height:1.15;margin-bottom:4px;color:var(--navy)}
+  .np-artist{color:var(--green-d);font-weight:600;font-size:13px;margin-bottom:10px}
+  .viz{display:flex;align-items:flex-end;gap:3px;height:24px}
   .viz span{flex:1;background:linear-gradient(var(--lime),var(--green-d));border-radius:3px;height:20%;transition:height .08s}
 
-  .controls{display:flex;align-items:center;gap:16px;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
-  .play{width:62px;height:62px;border-radius:50%;border:none;cursor:pointer;flex:0 0 auto;display:grid;place-items:center;
+  .controls{display:flex;align-items:center;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .play{width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;flex:0 0 auto;display:grid;place-items:center;
     background:var(--navy);color:#fff;box-shadow:0 12px 28px -8px rgba(23,24,62,.45);transition:.15s}
   .play:hover{transform:scale(1.06);background:var(--green)}
   .play:active{transform:scale(.96)}
-  .play svg{width:26px;height:26px}
+  .play svg{width:22px;height:22px}
   .vol{display:flex;align-items:center;gap:10px;flex:1;max-width:220px}
   .vol svg{width:20px;height:20px;color:var(--txt-dim);flex:0 0 auto;cursor:pointer}
   input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:5px;background:var(--lime-soft);outline:none;cursor:pointer}
@@ -161,6 +162,19 @@
   .userwrap{margin-bottom:8px}
   .userwrap .listcard{margin-bottom:0}
   .usereditor{border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;padding:12px;background:var(--lime-soft)}
+  .topnews{display:flex;align-items:center;gap:14px;margin-bottom:18px;padding:12px 16px;border-radius:14px;
+    background:linear-gradient(100deg,var(--navy) 0%,#2a2c66 55%,var(--green-d) 130%);
+    box-shadow:0 14px 34px -20px rgba(23,24,62,.6)}
+  .topnews-label{flex:0 0 auto;color:#fff;font-family:'Sora';font-weight:800;font-size:14px;letter-spacing:.3px;
+    padding-right:14px;border-right:1px solid rgba(255,255,255,.22)}
+  .topnews-nav{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px;flex:1}
+  .topnews-nav::-webkit-scrollbar{height:5px}
+  .topnews-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
+  .topnews-nav button{flex:0 0 auto;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);
+    color:#fff;font-weight:700;font-size:13px;padding:7px 15px;border-radius:999px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .topnews-nav button:hover{background:rgba(255,255,255,.22)}
+  .topnews-nav button.on{background:#fff;color:var(--navy);border-color:#fff}
+  @media(max-width:620px){.topnews{flex-direction:column;align-items:stretch;gap:10px}.topnews-label{border-right:none;border-bottom:1px solid rgba(255,255,255,.2);padding:0 0 8px}}
   .newsnav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
   .newsnav button{border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:13px;padding:7px 14px;border-radius:999px;cursor:pointer;transition:.15s}
   .newsnav button:hover{border-color:var(--green)}
@@ -212,6 +226,32 @@
   .intro-btn:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(111,178,58,.6)}
   @keyframes pulse{0%,100%{box-shadow:0 12px 30px rgba(111,178,58,.45)}50%{box-shadow:0 12px 44px rgba(158,212,63,.75)}}
   @media(prefers-reduced-motion:reduce){.intro-logo img,.intro-eq,.intro-tag,.intro-btn,.intro-glow,.intro-eq span{animation:none;opacity:1}}
+  /* árvores de limão taiti */
+  .intro-tree{position:absolute;bottom:-14px;width:300px;max-width:42vw;height:auto;z-index:1;
+    filter:drop-shadow(0 18px 26px rgba(0,0,0,.4));opacity:0;animation:fadein 1s ease .3s forwards}
+  .tree-l{left:-60px}
+  .tree-r{right:-60px;transform:scaleX(-1)}
+  .intro-tree .trunk{fill:#5b3a21}
+  .intro-tree .leaf{fill:#6FB23A}
+  .intro-tree .leaf.d{fill:#4d8323}
+  .intro-tree .lime circle{fill:#9ED43F}
+  .intro-tree .lime .sh{fill:#e6f6c7}
+  .intro-tree .canopy{transform-origin:110px 196px;animation:sway 4.2s ease-in-out infinite}
+  .tree-r .canopy{animation-delay:-2.1s}
+  @keyframes sway{0%,100%{transform:rotate(-2.6deg)}50%{transform:rotate(2.6deg)}}
+  .intro-tree .hang{animation:hangsway 4.2s ease-in-out infinite;transform-origin:center}
+  @keyframes hangsway{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(2px) rotate(4deg)}}
+  /* anéis de rádio atrás do logo */
+  .intro-logo{position:relative;display:inline-block}
+  .intro-logo img{position:relative;z-index:2}
+  .intro-rings{position:absolute;left:50%;top:52%;width:36px;height:36px;border-radius:50%;z-index:1;
+    transform:translate(-50%,-50%);box-shadow:0 0 0 0 rgba(158,212,63,.5);animation:rings 2.8s ease-out infinite}
+  @keyframes rings{0%{box-shadow:0 0 0 0 rgba(158,212,63,.5)}100%{box-shadow:0 0 0 260px rgba(158,212,63,0)}}
+  /* limões caindo (seguem o mouse) */
+  .intro-falls{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+  .fall-lime{position:absolute;top:0;left:0;width:30px;height:30px;will-change:transform;
+    filter:drop-shadow(0 6px 7px rgba(0,0,0,.3))}
+  .fall-lime svg{width:100%;height:100%;display:block}
   body:not(.cloud) .cloud-only{display:none!important}
   body.cloud .demo-only{display:none!important}
   .cloudbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--green-d);background:var(--lime-soft);border:1px solid var(--green);padding:4px 10px;border-radius:20px;margin-left:10px}
@@ -253,8 +293,46 @@
 <div id="intro">
   <div class="intro-glow g1"></div>
   <div class="intro-glow g2"></div>
+
+  <!-- árvore de limão taiti (esquerda) -->
+  <svg class="intro-tree tree-l" viewBox="0 0 220 320" aria-hidden="true">
+    <path class="trunk" d="M104 320 C100 250 96 210 100 170 L120 170 C124 210 120 250 116 320 Z"/>
+    <g class="canopy">
+      <circle cx="110" cy="120" r="78" class="leaf d"/>
+      <circle cx="60" cy="150" r="52" class="leaf d"/>
+      <circle cx="162" cy="150" r="52" class="leaf d"/>
+      <circle cx="110" cy="118" r="66" class="leaf"/>
+      <circle cx="70" cy="146" r="42" class="leaf"/>
+      <circle cx="152" cy="146" r="42" class="leaf"/>
+      <g class="lime hang"><circle cx="78" cy="176" r="11"/><circle cx="74" cy="172" r="3" class="sh"/></g>
+      <g class="lime hang"><circle cx="150" cy="168" r="12"/><circle cx="146" cy="164" r="3" class="sh"/></g>
+      <g class="lime hang"><circle cx="112" cy="190" r="10"/><circle cx="108" cy="186" r="3" class="sh"/></g>
+    </g>
+  </svg>
+
+  <!-- árvore de limão taiti (direita) -->
+  <svg class="intro-tree tree-r" viewBox="0 0 220 320" aria-hidden="true">
+    <path class="trunk" d="M104 320 C100 250 96 210 100 170 L120 170 C124 210 120 250 116 320 Z"/>
+    <g class="canopy">
+      <circle cx="110" cy="120" r="78" class="leaf d"/>
+      <circle cx="60" cy="150" r="52" class="leaf d"/>
+      <circle cx="162" cy="150" r="52" class="leaf d"/>
+      <circle cx="110" cy="118" r="66" class="leaf"/>
+      <circle cx="70" cy="146" r="42" class="leaf"/>
+      <circle cx="152" cy="146" r="42" class="leaf"/>
+      <g class="lime hang"><circle cx="82" cy="170" r="12"/><circle cx="78" cy="166" r="3" class="sh"/></g>
+      <g class="lime hang"><circle cx="150" cy="176" r="11"/><circle cx="146" cy="172" r="3" class="sh"/></g>
+      <g class="lime hang"><circle cx="112" cy="188" r="10"/><circle cx="108" cy="184" r="3" class="sh"/></g>
+    </g>
+  </svg>
+
+  <div class="intro-falls" id="introFalls"></div>
+
   <div class="intro-inner">
-    <div class="intro-logo"><img src="logo.png" alt="Rádio Itaitiva"></div>
+    <div class="intro-logo">
+      <span class="intro-rings"></span>
+      <img src="logo.png" alt="Rádio Itaitiva">
+    </div>
     <div class="intro-eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="intro-tag">Ao vivo • 24 horas no ar 🍋</div>
     <button id="introBtn" class="intro-btn"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M8 5v14l11-7z"/></svg> Entrar na rádio</button>
@@ -276,6 +354,10 @@
 
   <!-- ================= VISÃO PÚBLICA ================= -->
   <div id="publicView">
+    <div class="topnews">
+      <span class="topnews-label">📰 Notícias</span>
+      <div class="topnews-nav" id="newsNav"></div>
+    </div>
     <div id="bannerTop" class="banner-top"></div>
     <section class="hero" id="tocando">
       <div class="card">
@@ -323,8 +405,7 @@
     </section>
 
     <section id="newsSec" class="card hidden" style="margin-top:20px">
-      <h2 class="sec">📰 Notícias</h2>
-      <div class="newsnav" id="newsNav"></div>
+      <h2 class="sec">📰 Notícias <span id="newsCatLabel" class="small" style="font-weight:600;color:var(--txt-dim)"></span></h2>
       <div class="newsgrid" id="newsList"></div>
     </section>
 
@@ -734,6 +815,7 @@ function renderNews(){
   const cats=[{k:'all',label:'Últimas Notícias'}].concat(NEWS_CATS);
   document.getElementById('newsNav').innerHTML=cats.map(c=>
     `<button data-newscat="${c.k}" class="${c.k===newsCat?'on':''}">${esc(c.label)}</button>`).join('');
+  const lbl=document.getElementById('newsCatLabel'); if(lbl) lbl.textContent = newsCat==='all' ? '' : '• '+catLabel(newsCat);
   const list=(newsCat==='all')?NEWS:NEWS.filter(n=>n.category===newsCat);
   document.getElementById('newsList').innerHTML=list.map(n=>`
     <div class="newscard" data-opennews="${esc(n.id)}">
@@ -940,7 +1022,8 @@ function renderPublic(){
 }
 /* ---------- Notícias: cliques (view pública) ---------- */
 document.addEventListener('click',e=>{
-  const nc=e.target.closest('[data-newscat]'); if(nc){ newsCat=nc.dataset.newscat; renderNews(); return; }
+  const nc=e.target.closest('[data-newscat]'); if(nc){ newsCat=nc.dataset.newscat; renderNews();
+    const sec=document.getElementById('newsSec'); if(sec && !sec.classList.contains('hidden')) sec.scrollIntoView({behavior:'smooth',block:'start'}); return; }
   const op=e.target.closest('[data-opennews]'); if(op){ location.hash='#noticia='+op.dataset.opennews; return; }
 });
 
@@ -1293,9 +1376,12 @@ document.getElementById('reqForm').onsubmit=e=>{ e.preventDefault();
 
 /* ---------- Boot ---------- */
 /* ---------- Intro / splash ---------- */
+let introRAF=null, introSpawn=null;
 function dismissIntro(startAudio){
   const intro=document.getElementById('intro'); if(!intro) return;
   intro.classList.add('hide');
+  if(introSpawn){ clearInterval(introSpawn); introSpawn=null; }
+  if(introRAF){ cancelAnimationFrame(introRAF); introRAF=null; }
   setTimeout(()=>{ intro.style.display='none'; },750);
   if(startAudio){ try{ if(!playing) toggle(); }catch(e){} }
 }
@@ -1305,6 +1391,33 @@ function dismissIntro(startAudio){
   if(location.hash && location.hash!=='#'){ intro.style.display='none'; return; }
   const btn=document.getElementById('introBtn');
   if(btn) btn.onclick=()=>dismissIntro(true);
+  // ---- limões taiti caindo que seguem o cursor ----
+  const field=document.getElementById('introFalls'); if(!field) return;
+  const limeSVG='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#9ED43F" stroke="#4d8323" stroke-width="1.5"/><ellipse cx="9" cy="8" rx="3.4" ry="2.4" fill="#e6f6c7" opacity=".75"/><path d="M12.2 1.4c1.5.3 2.4 1.2 2.6 2.7-1.5-.2-2.4-1.1-2.6-2.7z" fill="#4d8323"/></svg>';
+  let mx=window.innerWidth/2, my=window.innerHeight*0.42; const limes=[];
+  intro.addEventListener('mousemove',e=>{ mx=e.clientX; my=e.clientY; });
+  intro.addEventListener('touchmove',e=>{ const t=e.touches&&e.touches[0]; if(t){ mx=t.clientX; my=t.clientY; } },{passive:true});
+  function spawn(){
+    if(document.hidden || limes.length>16) return;
+    const el=document.createElement('div'); el.className='fall-lime'; el.innerHTML=limeSVG;
+    const size=20+Math.random()*16; el.style.width=el.style.height=size+'px';
+    field.appendChild(el);
+    limes.push({el,x:Math.random()*window.innerWidth,y:-40,vx:(Math.random()-.5)*1.6,vy:1+Math.random()*1.4,rot:Math.random()*360,vr:(Math.random()-.5)*6,life:0});
+  }
+  function loop(){
+    for(let i=limes.length-1;i>=0;i--){ const p=limes[i];
+      const dx=mx-p.x, dy=my-p.y;          // perseguir a seta do mouse
+      p.vx+=dx*0.0016; p.vy+=dy*0.0016+0.03; // atração ao cursor + leve gravidade
+      p.vx*=0.96; p.vy*=0.96;                // atrito (vira um enxame suave)
+      p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.life++;
+      p.el.style.transform='translate('+p.x+'px,'+p.y+'px) rotate('+p.rot+'deg)';
+      if(p.life>1000 || p.y>window.innerHeight+80){ p.el.remove(); limes.splice(i,1); }
+    }
+    introRAF=requestAnimationFrame(loop);
+  }
+  for(let i=0;i<5;i++) setTimeout(spawn,i*280);
+  introSpawn=setInterval(spawn,650);
+  introRAF=requestAnimationFrame(loop);
 })();
 
 (async function boot(){
