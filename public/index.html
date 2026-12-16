@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v20 -->
+<!-- build: cloud-v21 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -569,6 +569,14 @@
     </div>
   </div>
 
+  <!-- ====== PÁGINA DE UM PROGRAMA (upload de músicas + propagandas do programa) ====== -->
+  <div id="progView" class="hidden">
+    <div style="max-width:900px;margin:0 auto;padding:24px 18px">
+      <a href="#admin" style="display:inline-flex;align-items:center;gap:6px;color:var(--green-d);font-weight:700;text-decoration:none;margin-bottom:16px">← Voltar à programação</a>
+      <div id="progPageBody"></div>
+    </div>
+  </div>
+
   <!-- ================= PAINEL ADMIN ================= -->
   <div id="adminView" class="hidden">
 
@@ -917,11 +925,15 @@ function hydrate(st){
   STATE.radio = st.radio || STATE.radio;
   STATE.autodj.mode = (st.autodj&&st.autodj.mode) || 'sequencial';
   STATE.ads.everySongs = (st.ads&&st.ads.everySongs!=null) ? st.ads.everySongs : 3;
-  STATE.schedule = (st.schedule||[]).map(s=>({ ...s, id:s.id||genId(), host:s.host||'—', playlist:Array.isArray(s.playlist)?s.playlist:[] }));
+  STATE.schedule = (st.schedule||[]).map(s=>({ ...s, host:s.host||'—' }));
   STATE.liveProgram = st.liveProgram || '';
   STATE.social = st.social || {instagram:'',whatsapp:'',youtube:''};
-  STATE.autodj.tracks = ((st.tracks&&st.tracks.music)||[]).map(t=>({id:t.id,t:t.title,a:t.artist,duration:t.duration,license:t.license||'cc',credit:t.credit||''}));
-  STATE.ads.items = ((st.tracks&&st.tracks.ads)||[]).map(t=>({id:t.id,label:t.title,duration:t.duration}));
+  // todas as faixas (com o campo program); '' = acervo geral (AutoDJ), senão pertence a um programa
+  STATE._music = ((st.tracks&&st.tracks.music)||[]).map(t=>({id:t.id,t:t.title,a:t.artist,duration:t.duration,license:t.license||'cc',credit:t.credit||'',program:t.program||''}));
+  STATE._ads   = ((st.tracks&&st.tracks.ads)||[]).map(t=>({id:t.id,label:t.title,duration:t.duration,program:t.program||''}));
+  // AutoDJ e Propagandas (abas gerais) usam só o acervo geral
+  STATE.autodj.tracks = STATE._music.filter(t=>!t.program);
+  STATE.ads.items = STATE._ads.filter(a=>!a.program);
   BANNERS = st.banners||[]; EVENTS = st.events||[]; NEWS = st.news||[];
 }
 async function reloadState(){ try{ const st=await API.state(); hydrate(st); renderPublic(); renderBanners(); renderSocialFeeds(); renderYouTube(); renderEvents(); renderNews();
@@ -930,9 +942,10 @@ async function loadUsers(){ try{ const r=await API.get('/api/users'); usersCache
 function saveOrder(){ API.post('/api/reorder',{ids:STATE.autodj.tracks.map(t=>t.id)}); }
 function saveSettings(){ return API.post('/api/settings',{radio:STATE.radio,autodj:{mode:STATE.autodj.mode},ads:{everySongs:STATE.ads.everySongs},schedule:STATE.schedule,liveProgram:STATE.liveProgram||'',social:STATE.social}); }
 function genId(){ return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
-let openSeqIdx=null;
-function normProg(){ if(STATE.liveProgram===undefined) STATE.liveProgram='';
-  (STATE.schedule||[]).forEach(s=>{ if(!s.id) s.id=genId(); if(!Array.isArray(s.playlist)) s.playlist=[]; }); }
+function normProg(){ let changed=false; if(STATE.liveProgram===undefined) STATE.liveProgram='';
+  (STATE.schedule||[]).forEach(s=>{ if(!s.id){ s.id=genId(); changed=true; } });
+  // persiste os ids gerados para que as faixas enviadas não fiquem órfãs
+  if(changed && CLOUD && TK){ saveSettings(); } }
 
 /* ---- render público (banners + eventos) ---- */
 function renderBanners(){
@@ -1292,7 +1305,7 @@ function renderAdmin(){
   document.getElementById('sZap').value=STATE.social.whatsapp==='#'?'':STATE.social.whatsapp;
   document.getElementById('sYt').value=STATE.social.youtube==='#'?'':STATE.social.youtube;
 }
-/* ---- grade com sequência própria por programa ---- */
+/* ---- grade: cada programa abre a própria página de upload ---- */
 function renderProgList(){
   const pl=document.getElementById('progList'); if(!pl) return;
   normProg();
@@ -1302,39 +1315,98 @@ function renderProgList(){
     + `</div>`;
   const rows = STATE.schedule.map((s,i)=>{
     const on = s.id===STATE.liveProgram;
-    const n = (s.playlist||[]).length;
-    return `<div class="listcard"><div class="num">${esc(s.time||'—')}</div>
+    const nm = (STATE._music||[]).filter(t=>t.program===s.id).length;
+    const na = (STATE._ads||[]).filter(a=>a.program===s.id).length;
+    return `<div class="listcard progrow" data-openprog="${esc(s.id)}" style="cursor:pointer">
+      <div class="num">${esc(s.time||'—')}</div>
       <div class="body"><div class="tt">${esc(s.show)} ${on?'<span class="now-tag">NO AR</span>':''}</div>
-        <div class="ss">${esc(s.host||'—')} • ${n} ${n===1?'item':'itens'} na sequência</div></div>
+        <div class="ss">${esc(s.host||'—')} • 🎵 ${nm} · 📢 ${na} <span style="color:var(--green-d);font-weight:700">— abrir e montar →</span></div></div>
       <button class="iconbtn" data-airprog="${i}" title="${on?'Tirar do ar (voltar ao AutoDJ)':'Entrar no ar agora'}" style="${on?'background:var(--green);color:#fff;border-color:var(--green)':''}">${on?'■':'▶'}</button>
-      <button class="iconbtn" data-seqprog="${i}" title="Montar sequência (músicas + propagandas)" style="${openSeqIdx===i?'background:var(--navy-2,#17183E);color:#fff':''}">🎵</button>
-      <button class="iconbtn del" data-delprog="${i}" title="Remover programa">✕</button></div>
-      <div class="seqbox ${openSeqIdx===i?'':'hidden'}" id="seq-${i}">${openSeqIdx===i?renderProgSeqHTML(i):''}</div>`;
+      <button class="iconbtn" data-openprog="${esc(s.id)}" title="Abrir programa (subir músicas e propagandas)">🎵</button>
+      <button class="iconbtn del" data-delprog="${i}" title="Remover programa">✕</button></div>`;
   }).join('');
   pl.innerHTML = head + (rows || '<p class="small">Grade vazia. Crie o primeiro programa abaixo.</p>');
 }
-function renderProgSeqHTML(i){
-  const s=STATE.schedule[i]; if(!s) return '';
-  const pl=s.playlist||[];
-  const byId={};
-  STATE.autodj.tracks.forEach(t=>{ if(t.id) byId[t.id]={t:t.t,a:t.a,ad:false}; });
-  STATE.ads.items.forEach(a=>{ if(a.id) byId[a.id]={t:a.label,a:'Propaganda',ad:true}; });
-  const seqRows = pl.map((id,j)=>{ const it=byId[id]; const label=it?it.t:'(item removido do acervo)'; const ad=it&&it.ad;
-    return `<div class="listcard"><div class="num">${ad?'📢':(j+1)}</div>
-      <div class="body"><div class="tt">${esc(label)}</div><div class="ss">${ad?'Propaganda':(it?esc(it.a):'—')}</div></div>
-      <button class="iconbtn" data-squp="${i}:${j}" title="Subir">↑</button>
-      <button class="iconbtn" data-sqdown="${i}:${j}" title="Descer">↓</button>
-      <button class="iconbtn del" data-sqdel="${i}:${j}" title="Tirar da sequência">✕</button></div>`;
-  }).join('') || '<p class="small">Sequência vazia. Adicione músicas e propagandas abaixo. 👇</p>';
-  const musicPick = STATE.autodj.tracks.filter(t=>t.id).map(t=>`<button class="pickbtn" data-sqadd="${i}:${esc(t.id)}" title="${esc(t.t)}">+ 🎵 ${esc(t.t)}</button>`).join('');
-  const adPick = STATE.ads.items.filter(a=>a.id).map(a=>`<button class="pickbtn" data-sqadd="${i}:${esc(a.id)}" title="${esc(a.label)}">+ 📢 ${esc(a.label)}</button>`).join('');
-  const picks = (musicPick+adPick) || '<span class="small">Nenhuma música/propaganda no acervo. Faça upload nas abas AutoDJ e Propagandas.</span>';
-  return `<div class="seqinner">
-    <div class="small" style="font-weight:700;margin-bottom:8px">Sequência de “${esc(s.show)}” — toca em loop quando este programa está no ar</div>
-    <div class="seqlist">${seqRows}</div>
-    <div class="small" style="font-weight:700;margin:14px 0 6px">➕ Adicionar à sequência (clique para incluir):</div>
-    <div class="pickwrap">${picks}</div>
-  </div>`;
+/* ---- página dedicada de um programa: upload de músicas e propagandas próprias ---- */
+function renderPrograma(){
+  const el=document.getElementById('progPageBody'); if(!el) return;
+  const id=(location.hash.split('=')[1]||'');
+  normProg();
+  const s=STATE.schedule.find(x=>x.id===id);
+  if(!s){ el.innerHTML='<div class="card"><p class="small">Programa não encontrado. <a href="#admin" style="color:var(--green-d);font-weight:700">Voltar</a></p></div>'; return; }
+  if(!CLOUD){ el.innerHTML='<div class="card"><p class="small">O upload de áudios por programa funciona no site publicado (nuvem). <a href="#admin" style="color:var(--green-d);font-weight:700">Voltar</a></p></div>'; return; }
+  const on = s.id===STATE.liveProgram;
+  const music=(STATE._music||[]).filter(t=>t.program===id);
+  const ads=(STATE._ads||[]).filter(a=>a.program===id);
+  const musicRows = music.map((t,i)=>`<div class="listcard"><div class="num">${i+1}</div>
+      <div class="body"><div class="tt">${esc(t.t)}</div><div class="ss">${esc(t.a||'—')}</div></div>
+      <button class="iconbtn" data-pmup="${esc(t.id)}" title="Subir">↑</button>
+      <button class="iconbtn" data-pmdown="${esc(t.id)}" title="Descer">↓</button>
+      <button class="iconbtn del" data-ptrackdel="${esc(t.id)}" title="Remover">✕</button></div>`).join('') || '<p class="small">Nenhuma música ainda. Suba abaixo. 👇</p>';
+  const adRows = ads.map(a=>`<div class="listcard ad-item"><div class="num">📢</div>
+      <div class="body"><div class="tt">${esc(a.label)}</div></div>
+      <button class="iconbtn del" data-ptrackdel="${esc(a.id)}" title="Remover">✕</button></div>`).join('') || '<p class="small">Nenhuma propaganda ainda.</p>';
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <h2 class="sec" style="margin:0">${esc(s.show)} <span class="small" style="color:var(--txt-dim);font-weight:600">${esc(s.time||'')}${(s.host&&s.host!=='—')?(' • '+esc(s.host)):''}</span></h2>
+        <button class="btn ${on?'':'ghost'}" data-pairprog="${esc(s.id)}" style="padding:9px 16px">${on?'■ No ar — tirar':'▶ Entrar no ar agora'}</button>
+      </div>
+      <p class="small" style="margin-top:8px">Tudo que você sobe aqui pertence <b>só a este programa</b>. Quando ele estiver no ar, a rádio toca estas músicas (com as propagandas a cada ${STATE.ads.everySongs||3}) em loop, saindo do AutoDJ.</p>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2 class="sec">🎵 Músicas do programa</h2>
+      <div style="margin:10px 0">${musicRows}</div>
+      <span class="lbl">Subir música (MP3/AAC) — pode escolher várias de uma vez</span>
+      <div class="addrow" style="flex-wrap:wrap">
+        <input class="field" id="pmFile" type="file" accept="audio/*" multiple>
+        <input class="field" id="pmTitle" placeholder="Título (opcional — usa o nome do arquivo)">
+        <input class="field" id="pmArtist" placeholder="Artista (opcional)">
+        <button class="btn" id="pmUp">⬆ Enviar música(s)</button>
+      </div>
+      <div class="small" id="pmMsg"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2 class="sec">📢 Propagandas do programa</h2>
+      <div style="margin:10px 0">${adRows}</div>
+      <span class="lbl">Subir propaganda (MP3/AAC)</span>
+      <div class="addrow" style="flex-wrap:wrap">
+        <input class="field" id="paFile" type="file" accept="audio/*" multiple>
+        <input class="field" id="paTitle" placeholder="Nome da propaganda (opcional)">
+        <button class="btn" id="paUp">⬆ Enviar propaganda</button>
+      </div>
+      <div class="small" id="paMsg"></div>
+    </div>`;
+  document.getElementById('pmUp').onclick=()=>uploadProgTracks(id,'music','pmFile','pmTitle','pmArtist','pmMsg');
+  document.getElementById('paUp').onclick=()=>uploadProgTracks(id,'ad','paFile','paTitle',null,'paMsg');
+}
+async function uploadProgTracks(program, kind, fileId, titleId, artistId, msgId){
+  const inp=document.getElementById(fileId); const files=[...(inp.files||[])]; const msg=document.getElementById(msgId);
+  if(!files.length){ msg.textContent='Escolha pelo menos um arquivo.'; return; }
+  let okc=0;
+  for(let k=0;k<files.length;k++){ const f=files[k];
+    msg.textContent=`Enviando ${k+1}/${files.length}: ${f.name}…`;
+    let dur=0; try{ dur=await getDuration(f); }catch(e){}
+    const fd=new FormData(); fd.append('file',f); fd.append('kind',kind); fd.append('program',program); fd.append('duration',dur||0);
+    const baseTitle=val(titleId);
+    fd.append('title', (files.length>1||!baseTitle) ? f.name.replace(/\.[^.]+$/,'') : baseTitle);
+    if(artistId) fd.append('artist', val(artistId));
+    const {ok}=await API.uploadTo('/api/upload',fd); if(ok) okc++;
+  }
+  msg.textContent=`✓ ${okc} enviado(s)!`;
+  await reloadState(); renderPrograma();
+  if(program===STATE.liveProgram) cloudTick(false);
+  const m=document.getElementById(msgId); if(m){ m.textContent=`✓ ${okc} enviado(s)!`; setTimeout(()=>{ const mm=document.getElementById(msgId); if(mm) mm.textContent=''; },2500); }
+}
+async function moveProgMusic(id, dir){
+  const prog=(location.hash.split('=')[1]||'');
+  const arr=(STATE._music||[]).filter(t=>t.program===prog);
+  const i=arr.findIndex(t=>t.id===id); if(i<0) return;
+  const j=i+dir; if(j<0||j>=arr.length) return;
+  [arr[i],arr[j]]=[arr[j],arr[i]];
+  await API.post('/api/reorder',{ids:arr.map(t=>t.id)});
+  await reloadState(); renderPrograma();
+  if(prog===STATE.liveProgram) cloudTick(false);
 }
 
 /* ---------- Roteamento de views ---------- */
@@ -1342,13 +1414,18 @@ function route(){
   const admin = location.hash==='#admin';
   const creditos = location.hash==='#creditos';
   const noticia = location.hash.startsWith('#noticia=');
-  document.getElementById('publicView').classList.toggle('hidden',admin||creditos||noticia);
+  let prog = location.hash.startsWith('#prog=');
+  // página de programa é só para quem está logado no admin
+  if(prog && !currentUser()){ location.hash='#admin'; return; }
+  document.getElementById('publicView').classList.toggle('hidden',admin||creditos||noticia||prog);
   document.getElementById('adminView').classList.toggle('hidden',!admin);
   document.getElementById('creditosView').classList.toggle('hidden',!creditos);
   document.getElementById('noticiaView').classList.toggle('hidden',!noticia);
-  document.getElementById('sticky').classList.toggle('hidden',admin||creditos||noticia);
+  document.getElementById('progView').classList.toggle('hidden',!prog);
+  document.getElementById('sticky').classList.toggle('hidden',admin||creditos||noticia||prog);
   if(creditos){ renderCreditos(); window.scrollTo(0,0); }
   if(noticia){ renderNoticia(); window.scrollTo(0,0); }
+  if(prog){ renderPrograma(); window.scrollTo(0,0); }
   if(admin){ const unlocked=!!currentUser();
     document.getElementById('gate').classList.toggle('hidden',unlocked);
     document.getElementById('adminBody').classList.toggle('hidden',!unlocked);
@@ -1356,6 +1433,14 @@ function route(){
   }
 }
 window.addEventListener('hashchange',route);
+// cliques dentro da página de um programa (upload próprio)
+document.getElementById('progView').addEventListener('click',async e=>{
+  const d=e.target.dataset;
+  if(d.pairprog!==undefined){ const id=d.pairprog; STATE.liveProgram=(STATE.liveProgram===id?'':id); if(CLOUD){ await saveSettings(); cloudTick(false);} else save(); renderPrograma(); renderPublic(); return; }
+  if(d.ptrackdel!==undefined){ if(CLOUD){ await API.del('/api/track/'+d.ptrackdel); await reloadState(); renderPrograma(); const prog=(location.hash.split('=')[1]||''); if(prog===STATE.liveProgram) cloudTick(false); } return; }
+  if(d.pmup!==undefined){ await moveProgMusic(d.pmup,-1); return; }
+  if(d.pmdown!==undefined){ await moveProgMusic(d.pmdown,1); return; }
+});
 
 /* ---------- Eventos admin ---------- */
 async function doLogin(){
@@ -1452,15 +1537,12 @@ document.getElementById('adminBody').addEventListener('click',async e=>{
   if(d.down!==undefined){ const i=+d.down; const a=STATE.autodj.tracks; if(i<a.length-1){ [a[i+1],a[i]]=[a[i],a[i+1]]; renderAdmin(); if(CLOUD) saveOrder(); } }
   if(d.deltrack!==undefined){ if(CLOUD){ const id=STATE.autodj.tracks[+d.deltrack]?.id; if(id){ await API.del('/api/track/'+id); await reloadState(); } } else { STATE.autodj.tracks.splice(+d.deltrack,1); renderAdmin(); } }
   if(d.delad!==undefined){ if(CLOUD){ const id=STATE.ads.items[+d.delad]?.id; if(id){ await API.del('/api/track/'+id); await reloadState(); } } else { STATE.ads.items.splice(+d.delad,1); renderAdmin(); } }
-  if(d.delprog!==undefined){ const i=+d.delprog; if(STATE.schedule[i] && STATE.schedule[i].id===STATE.liveProgram) STATE.liveProgram=''; STATE.schedule.splice(i,1); openSeqIdx=null; renderProgList(); renderPublic(); if(CLOUD) saveSettings(); else save(); }
-  // ---- programas: entrar no ar / voltar ao AutoDJ / montar sequência ----
+  if(d.delprog!==undefined){ const i=+d.delprog; if(STATE.schedule[i] && STATE.schedule[i].id===STATE.liveProgram) STATE.liveProgram=''; STATE.schedule.splice(i,1); renderProgList(); renderPublic(); if(CLOUD) saveSettings(); else save(); }
+  // ---- programas: abrir página / entrar no ar / voltar ao AutoDJ ----
+  const openp=e.target.closest('[data-openprog]');
+  if(openp && !e.target.closest('[data-airprog],[data-delprog]')){ location.hash='#prog='+openp.dataset.openprog; return; }
   if(d.airprog!==undefined){ const i=+d.airprog; const id=STATE.schedule[i]?.id; STATE.liveProgram=(STATE.liveProgram===id?'':id); renderProgList(); renderPublic(); if(CLOUD){ await saveSettings(); cloudTick(false); } else save(); }
   if(d.autodj!==undefined){ STATE.liveProgram=''; renderProgList(); renderPublic(); if(CLOUD){ await saveSettings(); cloudTick(false); } else save(); }
-  if(d.seqprog!==undefined){ const i=+d.seqprog; openSeqIdx=(openSeqIdx===i?null:i); renderProgList(); }
-  if(d.sqadd!==undefined){ const [i,id]=String(d.sqadd).split(':'); const s=STATE.schedule[+i]; if(s&&id){ (s.playlist=s.playlist||[]).push(id); openSeqIdx=+i; renderProgList(); if(CLOUD){ saveSettings(); if(s.id===STATE.liveProgram) cloudTick(false);} else save(); } }
-  if(d.sqdel!==undefined){ const [i,j]=String(d.sqdel).split(':').map(Number); const s=STATE.schedule[i]; if(s&&s.playlist){ s.playlist.splice(j,1); openSeqIdx=i; renderProgList(); if(CLOUD){ saveSettings(); if(s.id===STATE.liveProgram) cloudTick(false);} else save(); } }
-  if(d.squp!==undefined){ const [i,j]=String(d.squp).split(':').map(Number); const p=STATE.schedule[i]?.playlist; if(p&&j>0){ [p[j-1],p[j]]=[p[j],p[j-1]]; openSeqIdx=i; renderProgList(); if(CLOUD) saveSettings(); else save(); } }
-  if(d.sqdown!==undefined){ const [i,j]=String(d.sqdown).split(':').map(Number); const p=STATE.schedule[i]?.playlist; if(p&&j<p.length-1){ [p[j+1],p[j]]=[p[j],p[j+1]]; openSeqIdx=i; renderProgList(); if(CLOUD) saveSettings(); else save(); } }
   if(d.deluser!==undefined){ if(CLOUD){ if(decodeURIComponent(d.deluser).toLowerCase()==='admin') return; await API.del('/api/users/'+d.deluser); await loadUsers(); } else { if(AUTH.users[+d.deluser] && (AUTH.users[+d.deluser].u||'').toLowerCase()==='admin') return; if(AUTH.users.length>1){ AUTH.users.splice(+d.deluser,1); saveAuth(); renderUsers(); } } }
   if(d.delbanner!==undefined){ await API.del('/api/banner/'+d.delbanner); await reloadState(); }
   if(d.delevent!==undefined){ await API.del('/api/event/'+d.delevent); await reloadState(); }

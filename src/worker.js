@@ -33,9 +33,10 @@ let initialized = false;
 async function ensureInit(env){
   if(initialized) return;
   await (async ()=>{
-    await env.DB.exec("CREATE TABLE IF NOT EXISTS tracks (id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'music', title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', r2key TEXT NOT NULL, duration REAL NOT NULL DEFAULT 0, ord INTEGER NOT NULL DEFAULT 0, license TEXT NOT NULL DEFAULT 'cc', credit TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
-    // migração: adiciona colunas de licença em bancos antigos (ignora se já existem)
-    for(const col of ["license TEXT NOT NULL DEFAULT 'cc'", "credit TEXT NOT NULL DEFAULT ''"]){
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS tracks (id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'music', title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', r2key TEXT NOT NULL, duration REAL NOT NULL DEFAULT 0, ord INTEGER NOT NULL DEFAULT 0, license TEXT NOT NULL DEFAULT 'cc', credit TEXT NOT NULL DEFAULT '', program TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
+    // migração: adiciona colunas novas em bancos antigos (ignora se já existem)
+    // program = '' significa acervo geral (AutoDJ); senão, pertence a um programa da grade.
+    for(const col of ["license TEXT NOT NULL DEFAULT 'cc'", "credit TEXT NOT NULL DEFAULT ''", "program TEXT NOT NULL DEFAULT ''"]){
       try { await env.DB.exec("ALTER TABLE tracks ADD COLUMN "+col); } catch(e){ /* coluna já existe */ }
     }
     await env.DB.exec("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
@@ -84,28 +85,17 @@ async function auth(request, env){
 function needAuth(){ return json({ error:"Não autorizado" }, 401); }
 
 // ---------- faixas / timeline ----------
-async function listTracks(env){
-  const r = await env.DB.prepare("SELECT id,kind,title,artist,duration,ord,license,credit FROM tracks ORDER BY kind, ord, created_at").all();
+async function listTracks(env, program){
+  let r;
+  if(program===undefined){
+    r = await env.DB.prepare("SELECT id,kind,title,artist,duration,ord,license,credit,program FROM tracks ORDER BY kind, ord, created_at").all();
+  } else {
+    r = await env.DB.prepare("SELECT id,kind,title,artist,duration,ord,license,credit,program FROM tracks WHERE program=? ORDER BY kind, ord, created_at").bind(program).all();
+  }
   const rows = r.results || [];
   return { music: rows.filter(t=>t.kind==="music"), ads: rows.filter(t=>t.kind==="ad") };
 }
-async function buildTimeline(env){
-  const { music, ads } = await listTracks(env);
-  const st = await getState(env);
-  // Programa no ar (ativação manual): toca a SEQUÊNCIA PRÓPRIA do programa, em loop.
-  const liveId = st.liveProgram || "";
-  if(liveId){
-    const prog = (st.schedule||[]).find(s=> s && s.id===liveId);
-    if(prog && Array.isArray(prog.playlist) && prog.playlist.length){
-      const byId = {};
-      for(const t of music) byId[t.id]=t;
-      for(const t of ads)   byId[t.id]=t;
-      const seq = prog.playlist.map(id=>byId[id]).filter(Boolean);
-      if(seq.length) return { seq, program: prog.show || "" };
-    }
-  }
-  // AutoDJ (padrão): todas as músicas com uma propaganda a cada N.
-  const every = Math.max(0, +(st.ads?.everySongs||0));
+function interleave(music, ads, every){
   const seq = []; let c = 0;
   for(const m of music){
     seq.push(m); c++;
@@ -113,7 +103,25 @@ async function buildTimeline(env){
       seq.push(ads[(Math.floor(c/every)-1) % ads.length]);
     }
   }
-  return { seq, program: "" };
+  // se o programa só tem propagandas (sem música), toca as propagandas em sequência
+  if(!seq.length && ads.length) return ads.slice();
+  return seq;
+}
+async function buildTimeline(env){
+  const st = await getState(env);
+  const every = Math.max(0, +(st.ads?.everySongs||0));
+  // Programa no ar (ativação manual): toca as MÚSICAS E PROPAGANDAS DO PRÓPRIO PROGRAMA, em loop.
+  const liveId = st.liveProgram || "";
+  if(liveId){
+    const prog = (st.schedule||[]).find(s=> s && s.id===liveId);
+    const { music, ads } = await listTracks(env, liveId);
+    if((music.length || ads.length) && prog){
+      return { seq: interleave(music, ads, every), program: prog.show || "" };
+    }
+  }
+  // AutoDJ (padrão): acervo geral (program=''), música com propaganda a cada N.
+  const g = await listTracks(env, "");
+  return { seq: interleave(g.music, g.ads, every), program: "" };
 }
 async function nowPlaying(env){
   const { seq, program } = await buildTimeline(env);
@@ -302,12 +310,13 @@ async function api(request, env, url){
     const LIC = ["propria","cc","dominio","ecad"];
     const license = LIC.includes((form.get("license")||"").toString()) ? form.get("license").toString() : "cc";
     const credit = (form.get("credit")||"").toString().slice(0,300);
+    const program = (form.get("program")||"").toString().slice(0,60); // '' = acervo geral (AutoDJ)
     const id = uid(); const r2key = `audio/${id}`;
     await env.AUDIO.put(r2key, await file.arrayBuffer(), { httpMetadata:{ contentType:file.type||"audio/mpeg" } });
-    const mx = await env.DB.prepare("SELECT COALESCE(MAX(ord),0) m FROM tracks WHERE kind=?").bind(kind).first();
-    await env.DB.prepare("INSERT INTO tracks (id,kind,title,artist,r2key,duration,ord,license,credit,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
-      .bind(id, kind, title, artist, r2key, duration, (mx?.m||0)+1, license, credit, Date.now()).run();
-    return json({ id, kind, title, artist, duration, license, credit });
+    const mx = await env.DB.prepare("SELECT COALESCE(MAX(ord),0) m FROM tracks WHERE kind=? AND program=?").bind(kind, program).first();
+    await env.DB.prepare("INSERT INTO tracks (id,kind,title,artist,r2key,duration,ord,license,credit,program,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(id, kind, title, artist, r2key, duration, (mx?.m||0)+1, license, credit, program, Date.now()).run();
+    return json({ id, kind, title, artist, duration, license, credit, program });
   }
   if(p==="/api/track-meta" && method==="POST"){
     const { id, license, credit } = await request.json().catch(()=>({}));
