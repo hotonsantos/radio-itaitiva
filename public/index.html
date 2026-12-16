@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v12 -->
+<!-- build: cloud-v13 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -286,13 +286,41 @@
   .err.show{display:block}
   select.field{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%236E7689'><path d='M7 10l5 5 5-5z'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
 
+  /* hero de apresentação (intro) */
+  .hero-intro{display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center;margin-bottom:22px;
+    background:radial-gradient(600px 300px at 88% 12%,rgba(158,212,63,.25),transparent 55%),linear-gradient(180deg,#fff,#FAFDF4);
+    border:1px solid var(--line);border-radius:var(--radius);padding:30px 32px;box-shadow:0 18px 40px -26px rgba(23,24,62,.25);overflow:hidden}
+  .hi-badge{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--lime-soft);
+    border:1px solid var(--green);color:var(--green-d);font-size:12px;font-weight:800;letter-spacing:.04em;margin-bottom:16px}
+  .hi-dot{width:9px;height:9px;border-radius:50%;background:#16a34a;animation:pulse 1.8s infinite}
+  .hi-title{font-size:clamp(1.8rem,3.4vw,2.7rem);line-height:1.1;font-weight:800;color:var(--navy);margin-bottom:14px}
+  .hi-title span{position:relative;color:var(--green-d);white-space:nowrap}
+  .hi-title span::after{content:'';position:absolute;left:0;bottom:3px;width:100%;height:9px;background:var(--lime);opacity:.55;z-index:-1;border-radius:4px}
+  .hi-sub{font-size:1.02rem;line-height:1.6;color:var(--txt-dim);max-width:520px;margin-bottom:22px}
+  .hi-actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px}
+  .hi-btn-primary{display:inline-flex;align-items:center;gap:9px;padding:14px 24px;border-radius:14px;background:var(--navy);
+    color:#fff;border:none;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;transition:.2s;box-shadow:0 12px 24px -8px rgba(11,14,38,.4)}
+  .hi-btn-primary:hover{background:var(--green);transform:translateY(-2px)}
+  .hi-btn-ghost{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:14px;background:#fff;color:var(--navy);
+    border:1px solid var(--line);font-weight:700;text-decoration:none;transition:.2s}
+  .hi-btn-ghost:hover{border-color:var(--green);transform:translateY(-2px)}
+  .hi-highlights{display:flex;flex-wrap:wrap;gap:22px;padding-top:18px;border-top:1px solid var(--line)}
+  .hi-highlights strong{display:block;font-size:.98rem;color:var(--navy)}
+  .hi-highlights span{font-size:.82rem;color:var(--txt-dim)}
+  .hi-brandcard{background:rgba(255,255,255,.65);border:1px solid var(--line);border-radius:24px;padding:22px;text-align:center}
+  .hi-logoframe{background:#fff;border-radius:18px;padding:16px;border:1px solid var(--line);margin-bottom:14px}
+  .hi-logoframe img{max-height:120px;width:auto;margin:0 auto;display:block}
+  .hi-mini{background:var(--lime-soft);border:1px solid rgba(111,178,58,.4);border-radius:14px;padding:11px 14px;text-align:left}
+  .hi-mini-live{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;color:var(--green-d);letter-spacing:.04em;margin-bottom:4px}
+  .hi-mini-title{font-weight:700;color:var(--navy);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* ===== Responsivo (web + mobile) ===== */
   @media(max-width:980px){
     .wrap{padding:18px 16px 150px}
     .admin-head h1{font-size:23px}
   }
   @media(max-width:860px){
-    .hero,.grid,.two{grid-template-columns:1fr}
+    .hero,.grid,.two,.hero-intro{grid-template-columns:1fr}
+    .hi-brandcard{order:-1}
     .now{flex-direction:row;text-align:left}
     .status{display:none}
     nav a:not(.admin-link){display:none}
@@ -306,6 +334,8 @@
     .card{padding:16px}
     .hero .card{padding:15px}
     .np-title{font-size:16px}
+    .hero-intro{padding:20px 18px;gap:20px}
+    .hi-title span{white-space:normal}
     h2.sec{font-size:15px}
     .admin-head h1{font-size:20px}
     .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
@@ -398,6 +428,31 @@
       <span class="topnews-label">📰 Notícias</span>
       <div class="topnews-nav" id="newsNav"></div>
     </div>
+
+    <section class="hero-intro">
+      <div class="hi-copy">
+        <span class="hi-badge"><span class="hi-dot"></span> NO AR AGORA • RÁDIO ITAITIVA</span>
+        <h1 class="hi-title">O som que conecta e <span>renova</span> o seu dia.</h1>
+        <p class="hi-sub">Música, informação local e companhia 24 horas no ar. Acompanhe a nossa programação ao vivo onde você estiver. 🍋</p>
+        <div class="hi-actions">
+          <button type="button" class="hi-btn-primary" id="heroPlay">▶ Ouvir ao vivo</button>
+          <a class="hi-btn-ghost" href="#programacao">Ver programação</a>
+        </div>
+        <div class="hi-highlights">
+          <div><strong>24h no ar</strong><span>Programação contínua</span></div>
+          <div><strong>Som digital</strong><span>Qualidade limpa e leve</span></div>
+          <div><strong>Perto de você</strong><span>Notícias e participação</span></div>
+        </div>
+      </div>
+      <div class="hi-brandcard">
+        <div class="hi-logoframe"><img src="logo.png" alt="Rádio Itaitiva"></div>
+        <div class="hi-mini">
+          <span class="hi-mini-live"><span class="hi-dot"></span> No ar</span>
+          <div class="hi-mini-title" id="heroNp">Conectando…</div>
+        </div>
+      </div>
+    </section>
+
     <div id="bannerTop" class="banner-top"></div>
     <section class="hero" id="tocando">
       <div class="card">
@@ -916,6 +971,7 @@ function setNowUI(item){ nowAd=item.ad;
   document.getElementById('npArtist').textContent=item.a;
   document.getElementById('npTitle2').textContent=item.t;
   document.getElementById('npArtist2').textContent=item.a+(item.ad?'':' • ao vivo');
+  const hn=document.getElementById('heroNp'); if(hn) hn.textContent=item.ad?('Intervalo • '+item.t):item.t;
   const badge=document.getElementById('liveBadge'), ltxt=document.getElementById('liveTxt');
   if(item.ad){ badge.classList.add('ad'); ltxt.textContent="Intervalo"; } else { badge.classList.remove('ad'); ltxt.textContent="No ar"; }
 }
@@ -1011,7 +1067,8 @@ function cloudViz(){ if(!playing || !CLOUD) return; const on = player && !player
 function toggle(){ playing?pause():play(); }
 function setIcons(on){ const d=on?'M6 5h4v14H6zM14 5h4v14h-4z':'M8 5v14l11-7z';
   document.getElementById('playIcon').innerHTML='<path d="'+d+'"/>';
-  document.getElementById('playIcon2').innerHTML='<path d="'+d+'"/>'; }
+  document.getElementById('playIcon2').innerHTML='<path d="'+d+'"/>';
+  const hb=document.getElementById('heroPlay'); if(hb) hb.textContent = on ? '⏸ Pausar transmissão' : '▶ Ouvir ao vivo'; }
 function loop(){ if(!playing)return; analyser.getByteFrequencyData(dataArr);
   vizBars.forEach((b,i)=>{b.style.height=Math.max(8,(dataArr[i%dataArr.length]/255)*100)+'%';});
   mvizBars.forEach((b,i)=>{b.style.height=Math.max(10,(dataArr[i*3%dataArr.length]/255)*100)+'%';});
@@ -1427,6 +1484,7 @@ document.getElementById('addNews').onclick=async ()=>{
 /* ---------- Eventos player ---------- */
 document.getElementById('playBtn').onclick=toggle;
 document.getElementById('playBtn2').onclick=toggle;
+document.getElementById('heroPlay').onclick=toggle;
 document.getElementById('vol').oninput=e=>setVolume(e.target.value);
 let lastVol=80;
 document.getElementById('muteBtn').onclick=()=>{ const v=document.getElementById('vol');
