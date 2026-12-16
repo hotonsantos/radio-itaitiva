@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v21 -->
+<!-- build: cloud-v22 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -1820,9 +1820,19 @@ function introLoop(){
     await ensureAuth(); renderPublic(); advance(true);
     histTimer=setInterval(()=>advance(false),16000);
   }
-  let base=137; const upd=()=>{ base+=Math.round((Math.random()-.45)*6); base=Math.max(80,base);
-    document.getElementById('listeners').textContent=base; };
-  upd(); setInterval(upd,4000);
+  // ouvintes reais: cada aba manda um heartbeat e recebe quantos estão conectados agora
+  const listenersEl=document.getElementById('listeners');
+  let SID=''; try{ SID=sessionStorage.getItem('rsid')||''; if(!SID){ SID='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); sessionStorage.setItem('rsid',SID); } }catch(e){ SID='s'+Math.random().toString(36).slice(2,10); }
+  const ping=async()=>{
+    if(!CLOUD) return;
+    try{
+      const playing=[...document.querySelectorAll('audio')].some(a=>!a.paused && !a.ended && a.currentTime>0)?1:0;
+      const r=await fetch('/api/ping?sid='+encodeURIComponent(SID)+'&playing='+playing);
+      if(r.ok){ const d=await r.json(); if(typeof d.online==='number') listenersEl.textContent=d.online; }
+    }catch(e){}
+  };
+  ping(); setInterval(ping,25000);
+  window.addEventListener('beforeunload',()=>{ try{ navigator.sendBeacon && navigator.sendBeacon('/api/ping?leave=1&sid='+encodeURIComponent(SID)); }catch(e){} });
   route();
 })();
 </script>

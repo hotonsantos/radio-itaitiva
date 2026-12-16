@@ -45,6 +45,7 @@ async function ensureInit(env){
     await env.DB.exec("CREATE TABLE IF NOT EXISTS banners (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', slot TEXT NOT NULL DEFAULT 'destaque', img TEXT NOT NULL, ord INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, title TEXT NOT NULL, whentxt TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '', descr TEXT NOT NULL DEFAULT '', ord INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS news (id TEXT PRIMARY KEY, category TEXT NOT NULL DEFAULT 'mundo', title TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', img TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', featured INTEGER NOT NULL DEFAULT 0, author TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS presence (sid TEXT PRIMARY KEY, at INTEGER NOT NULL, playing INTEGER NOT NULL DEFAULT 0)");
     try { await env.DB.exec("ALTER TABLE news ADD COLUMN author TEXT NOT NULL DEFAULT ''"); } catch(e){ /* coluna já existe */ }
     // seed admin
     const u = await env.DB.prepare("SELECT COUNT(*) c FROM users").first();
@@ -256,6 +257,27 @@ async function api(request, env, url){
   }
   if(p==="/api/nowplaying" && method==="GET"){
     return json(await nowPlaying(env));
+  }
+  if(p==="/api/ping" && method==="GET"){
+    // presença real: cada aba aberta manda um heartbeat; conta quem está ativo agora
+    const now = Date.now();
+    const sid = ((url.searchParams.get("sid")||"").slice(0,40)) || uid();
+    const playing = url.searchParams.get("playing")==="1" ? 1 : 0;
+    const leaving = url.searchParams.get("leave")==="1";
+    try{
+      if(leaving){
+        await env.DB.prepare("DELETE FROM presence WHERE sid=?").bind(sid).run();
+      } else {
+        await env.DB.prepare("INSERT INTO presence (sid,at,playing) VALUES (?,?,?) ON CONFLICT(sid) DO UPDATE SET at=excluded.at, playing=excluded.playing").bind(sid, now, playing).run();
+        if(Math.random() < 0.15){ await env.DB.prepare("DELETE FROM presence WHERE at < ?").bind(now - 120000).run(); }
+      }
+    }catch(e){}
+    let online=0, playingN=0;
+    try{
+      const row = await env.DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(playing),0) np FROM presence WHERE at > ?").bind(now - 45000).first();
+      if(row){ online=row.n||0; playingN=row.np||0; }
+    }catch(e){}
+    return json({ online, playing: playingN });
   }
   if(p==="/api/youtube" && method==="GET"){
     const st = await getState(env);
