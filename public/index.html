@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<!-- build: cloud-v10 -->
+<!-- build: cloud-v12 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#17183E">
 <title>Rádio Itaitiva</title>
 <link rel="icon" type="image/png" href="logo.png">
 <meta name="claude:search" content="Site e player da Rádio Itaitiva com aba de administrador. O ouvinte dá play, vê o que toca agora, histórico, grade e manda pedidos. O admin define a sequência do AutoDJ, as propagandas (1 a cada X músicas), a grade de programação, os dados da rádio e o endereço do stream (AzuraCast/Icecast). Tema verde limão taiti e azul-marinho.">
@@ -18,6 +19,7 @@
     --radius:20px;font-family:'Inter',system-ui,sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
+  img{max-width:100%}
   body{background:
       radial-gradient(900px 480px at 85% -8%, rgba(158,212,63,.28), transparent 60%),
       radial-gradient(700px 480px at -8% 112%, rgba(111,178,58,.18), transparent 55%),
@@ -284,7 +286,45 @@
   .err.show{display:block}
   select.field{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%236E7689'><path d='M7 10l5 5 5-5z'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
 
-  @media(max-width:860px){.hero,.grid,.two{grid-template-columns:1fr}nav a:not(.admin-link){display:none}.now{flex-direction:column;text-align:center}.status{display:none}}
+  /* ===== Responsivo (web + mobile) ===== */
+  @media(max-width:980px){
+    .wrap{padding:18px 16px 150px}
+    .admin-head h1{font-size:23px}
+  }
+  @media(max-width:860px){
+    .hero,.grid,.two{grid-template-columns:1fr}
+    .now{flex-direction:row;text-align:left}
+    .status{display:none}
+    nav a:not(.admin-link){display:none}
+    .sticky-in{gap:12px}
+  }
+  @media(max-width:640px){
+    .wrap{padding:14px 12px 138px}
+    header{margin-bottom:18px}
+    .logo-chip{padding:6px 12px}
+    .logo-chip img{height:38px}
+    .card{padding:16px}
+    .hero .card{padding:15px}
+    .np-title{font-size:16px}
+    h2.sec{font-size:15px}
+    .admin-head h1{font-size:20px}
+    .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+    .tabs::-webkit-scrollbar{display:none}
+    .tab{flex:0 0 auto;white-space:nowrap}
+    .newsgrid{grid-template-columns:1fr}
+    .sticky{padding:9px 12px}
+    .sticky .mviz{display:none}
+    .nm-pad h1{font-size:19px}
+  }
+  @media(max-width:420px){
+    .intro-tree{max-width:40vw;left:-50px}
+    .tree-r{right:-50px}
+    .intro-btn{font-size:15px;padding:13px 24px}
+    nav a{padding:8px 11px;font-size:13px}
+    .play{width:46px;height:46px}
+    .vol{max-width:150px}
+    .stat .big{font-size:30px}
+  }
 </style>
 </head>
 <body class="paused">
@@ -510,11 +550,11 @@
             <button class="btn" id="addTrack">+ Adicionar</button>
           </div>
           <div class="cloud-only">
-            <span class="lbl">Enviar arquivo de música (MP3)</span>
+            <span class="lbl">Enviar músicas (MP3) — você pode selecionar várias de uma vez</span>
             <div class="addrow" style="flex-wrap:wrap">
-              <input class="field" id="upTrackFile" type="file" accept="audio/*">
-              <input class="field" id="upTrackArtist" placeholder="Artista (opcional)">
-              <button class="btn" id="upTrack">⬆ Enviar música</button>
+              <input class="field" id="upTrackFile" type="file" accept="audio/*" multiple>
+              <input class="field" id="upTrackArtist" placeholder="Artista (opcional, aplica a todas)">
+              <button class="btn" id="upTrack">⬆ Enviar músicas</button>
             </div>
             <div class="addrow" style="flex-wrap:wrap">
               <select class="field" id="upTrackLicense" style="max-width:260px" title="Status de licença / direitos desta música">
@@ -1299,7 +1339,28 @@ async function doUpload(fileId, kind, titleFn, msgId, clears){
   if(ok){ msg.textContent='✓ Enviado!'; inp.value=''; (clears||[]).forEach(i=>document.getElementById(i).value=''); await reloadState(); setTimeout(()=>msg.textContent='',2500); }
   else msg.textContent='Erro: '+(data.error||'falha no upload');
 }
-document.getElementById('upTrack').onclick=()=>doUpload('upTrackFile','music', f=>f.name.replace(/\.[^.]+$/,''), 'upTrackMsg', ['upTrackArtist','upTrackCredit']);
+async function uploadTracks(){
+  const inp=document.getElementById('upTrackFile'); const files=[...inp.files]; const msg=document.getElementById('upTrackMsg');
+  if(!files.length){ msg.style.color='#c0392b'; msg.textContent='Escolha um ou mais arquivos.'; return; }
+  const art=val('upTrackArtist'); const lic=document.getElementById('upTrackLicense')?.value; const cr=val('upTrackCredit');
+  const btn=document.getElementById('upTrack'); btn.disabled=true;
+  let okc=0, fail=0;
+  for(let i=0;i<files.length;i++){ const f=files[i];
+    msg.style.color=''; msg.textContent='Enviando '+(i+1)+'/'+files.length+': '+f.name;
+    const dur=await getDuration(f);
+    const fd=new FormData(); fd.append('file',f); fd.append('kind','music'); fd.append('duration',String(dur));
+    fd.append('title', f.name.replace(/\.[^.]+$/,''));
+    if(art) fd.append('artist',art);
+    if(lic) fd.append('license',lic); if(cr) fd.append('credit',cr);
+    const {ok}=await API.uploadTo('/api/upload',fd);
+    if(ok) okc++; else fail++;
+  }
+  btn.disabled=false; inp.value=''; document.getElementById('upTrackCredit').value='';
+  msg.style.color = fail ? '#c0392b' : 'var(--green-d)';
+  msg.textContent = '✓ '+okc+' música(s) enviada(s)'+(fail?(' • '+fail+' falharam'):'');
+  await reloadState(); setTimeout(()=>{ msg.textContent=''; },4500);
+}
+document.getElementById('upTrack').onclick=uploadTracks;
 document.getElementById('upAd').onclick=()=>doUpload('upAdFile','ad', f=>val('upAdTitle')||f.name.replace(/\.[^.]+$/,''), 'upAdMsg', ['upAdTitle']);
 document.getElementById('upBanner').onclick=async ()=>{
   const inp=document.getElementById('upBannerFile'); const f=inp.files[0]; const msg=document.getElementById('upBannerMsg');

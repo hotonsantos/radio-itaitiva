@@ -27,10 +27,12 @@ async function sha(s){
 const uid = () => crypto.randomUUID();
 
 // ---------- inicialização do banco (idempotente) ----------
-let initPromise;
-function ensureInit(env){
-  if(initPromise) return initPromise;
-  initPromise = (async ()=>{
+// Obs.: não cacheamos a promise entre requisições — no Cloudflare Workers uma
+// promise criada numa requisição não pode resolver em outra (daria erro 500).
+let initialized = false;
+async function ensureInit(env){
+  if(initialized) return;
+  await (async ()=>{
     await env.DB.exec("CREATE TABLE IF NOT EXISTS tracks (id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'music', title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', r2key TEXT NOT NULL, duration REAL NOT NULL DEFAULT 0, ord INTEGER NOT NULL DEFAULT 0, license TEXT NOT NULL DEFAULT 'cc', credit TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
     // migração: adiciona colunas de licença em bancos antigos (ignora se já existem)
     for(const col of ["license TEXT NOT NULL DEFAULT 'cc'", "credit TEXT NOT NULL DEFAULT ''"]){
@@ -56,7 +58,7 @@ function ensureInit(env){
         .bind(JSON.stringify(DEFAULT_STATE)).run();
     }
   })();
-  return initPromise;
+  initialized = true;
 }
 
 async function getState(env){
