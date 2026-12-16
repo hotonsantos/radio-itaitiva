@@ -216,6 +216,7 @@ async function api(request, env, url){
   }
   if(p.startsWith("/api/users/") && method==="DELETE"){
     const u = decodeURIComponent(p.slice("/api/users/".length));
+    if(u.toLowerCase()==="admin") return json({ error:"O usuário admin é a conta dona e não pode ser removido." }, 403);
     const c = await env.DB.prepare("SELECT COUNT(*) c FROM users").first();
     if((c?.c||0) <= 1) return json({ error:"Não é possível remover o último usuário" }, 400);
     await env.DB.prepare("DELETE FROM users WHERE u=?").bind(u).run();

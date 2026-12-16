@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v3 -->
+<!-- build: cloud-v4 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -841,10 +841,12 @@ function renderUsers(){
   const me=currentUser(); const el=document.getElementById('userList'); if(!el) return; el.innerHTML='';
   const list = CLOUD ? usersCache : ((AUTH&&AUTH.users)||[]);
   list.forEach((us,i)=>{ const delId = CLOUD ? encodeURIComponent(us.u) : i;
+    const owner = (us.u||'').toLowerCase()==='admin';
+    const blocked = list.length<=1 || owner;
     el.insertAdjacentHTML('beforeend',
     `<div class="listcard"><div class="num">👤</div>
-      <div class="body"><div class="tt">${esc(us.u)} ${us.u===me?'<span class="small" style="color:var(--green-d)">(você)</span>':''}</div><div class="ss">${esc(us.role||'Administrador')}</div></div>
-      <button class="iconbtn del" data-deluser="${delId}" title="Remover" ${list.length<=1?'disabled style="opacity:.35;cursor:not-allowed"':''}>✕</button></div>`); });
+      <div class="body"><div class="tt">${esc(us.u)} ${us.u===me?'<span class="small" style="color:var(--green-d)">(você)</span>':''} ${owner?'<span class="small" style="color:var(--navy)">🔒 dono</span>':''}</div><div class="ss">${esc(us.role||'Administrador')}</div></div>
+      <button class="iconbtn del" data-deluser="${delId}" title="${owner?'Conta dona protegida — não pode ser removida':'Remover'}" ${blocked?'disabled style="opacity:.35;cursor:not-allowed"':''}>✕</button></div>`); });
 }
 
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
@@ -863,7 +865,7 @@ document.getElementById('adminBody').addEventListener('click',async e=>{
   if(d.delad!==undefined){ if(CLOUD){ const id=STATE.ads.items[+d.delad]?.id; if(id){ await API.del('/api/track/'+id); await reloadState(); } } else { STATE.ads.items.splice(+d.delad,1); renderAdmin(); } }
   if(d.delprog!==undefined){ STATE.schedule.splice(+d.delprog,1); renderAdmin(); if(CLOUD) saveSettings(); }
   if(d.live!==undefined){ const i=+d.live; STATE.schedule.forEach((s,j)=>s.live=(j===i?!s.live:false)); renderAdmin(); if(CLOUD) saveSettings(); }
-  if(d.deluser!==undefined){ if(CLOUD){ await API.del('/api/users/'+d.deluser); await loadUsers(); } else { if(AUTH.users.length>1){ AUTH.users.splice(+d.deluser,1); saveAuth(); renderUsers(); } } }
+  if(d.deluser!==undefined){ if(CLOUD){ if(decodeURIComponent(d.deluser).toLowerCase()==='admin') return; await API.del('/api/users/'+d.deluser); await loadUsers(); } else { if(AUTH.users[+d.deluser] && (AUTH.users[+d.deluser].u||'').toLowerCase()==='admin') return; if(AUTH.users.length>1){ AUTH.users.splice(+d.deluser,1); saveAuth(); renderUsers(); } } }
   if(d.delbanner!==undefined){ await API.del('/api/banner/'+d.delbanner); await reloadState(); }
   if(d.delevent!==undefined){ await API.del('/api/event/'+d.delevent); await reloadState(); }
 });
