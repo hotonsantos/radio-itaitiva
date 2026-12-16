@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v6 -->
+<!-- build: cloud-v7 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -158,6 +158,9 @@
   .credstats .chips{margin-bottom:2px}
   .credcard{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;padding:11px 14px;margin-bottom:10px;background:#fff}
   .credtt{font-weight:700;color:var(--navy);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .userwrap{margin-bottom:8px}
+  .userwrap .listcard{margin-bottom:0}
+  .usereditor{border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;padding:12px;background:var(--lime-soft)}
   body:not(.cloud) .cloud-only{display:none!important}
   body.cloud .demo-only{display:none!important}
   .cloudbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--green-d);background:var(--lime-soft);border:1px solid var(--green);padding:4px 10px;border-radius:20px;margin-left:10px}
@@ -546,6 +549,7 @@ async function ensureAuth(){
   }
 }
 function currentUser(){ return sessionStorage.getItem('itaitiva_admin')||''; }
+function myRole(){ return sessionStorage.getItem('itaitiva_role')||''; }
 function showErr(id,msg){ const e=document.getElementById(id); e.textContent=msg; e.style.display='block'; }
 function hideErr(id){ const e=document.getElementById(id); if(e){e.style.display='none';} }
 
@@ -870,7 +874,7 @@ async function doLogin(){
   const u=val('gateUser'), p=document.getElementById('gatePass').value;
   if(CLOUD){
     const {ok,data}=await API.login(u,p);
-    if(ok && data.token){ TK=data.token; sessionStorage.setItem('itaitiva_token',TK); sessionStorage.setItem('itaitiva_admin',data.user);
+    if(ok && data.token){ TK=data.token; sessionStorage.setItem('itaitiva_token',TK); sessionStorage.setItem('itaitiva_admin',data.user); sessionStorage.setItem('itaitiva_role',data.role||'');
       hideErr('gateErr'); document.getElementById('gatePass').value=''; await loadUsers(); route(); }
     else document.getElementById('gateErr').style.display='block';
     return;
@@ -921,13 +925,29 @@ document.getElementById('addUser').onclick=async ()=>{
 function renderUsers(){
   const me=currentUser(); const el=document.getElementById('userList'); if(!el) return; el.innerHTML='';
   const list = CLOUD ? usersCache : ((AUTH&&AUTH.users)||[]);
+  const amAdmin = CLOUD ? (myRole()==='Administrador') : true;
   list.forEach((us,i)=>{ const delId = CLOUD ? encodeURIComponent(us.u) : i;
     const owner = (us.u||'').toLowerCase()==='admin';
     const blocked = list.length<=1 || owner;
+    const role = us.role||'Administrador';
+    const canEditThis = amAdmin && !(owner && me.toLowerCase()!=='admin');
+    const editBtn = canEditThis ? `<button class="iconbtn" data-edituser="${i}" title="Editar / redefinir senha">✎</button>` : '';
+    const editor = canEditThis ? `<div class="usereditor hidden" id="ued-${i}">
+        <div class="addrow" style="flex-wrap:wrap;margin-bottom:0">
+          <select class="field" data-erole="${i}" ${owner?'disabled title="A conta dona é sempre Administrador"':''} style="max-width:190px;margin-bottom:0">
+            <option value="Administrador" ${role==='Administrador'?'selected':''}>Administrador</option>
+            <option value="Editor" ${role==='Editor'?'selected':''}>Editor</option>
+          </select>
+          <input class="field" type="password" data-epass="${i}" placeholder="Nova senha (vazio = manter)" style="max-width:230px;margin-bottom:0">
+          <button class="btn" data-saveuser="${i}" data-uname="${CLOUD?encodeURIComponent(us.u):i}">Salvar</button>
+        </div>
+        <div class="small" data-emsg="${i}" style="margin-top:6px"></div>
+      </div>` : '';
     el.insertAdjacentHTML('beforeend',
-    `<div class="listcard"><div class="num">👤</div>
-      <div class="body"><div class="tt">${esc(us.u)} ${us.u===me?'<span class="small" style="color:var(--green-d)">(você)</span>':''} ${owner?'<span class="small" style="color:var(--navy)">🔒 dono</span>':''}</div><div class="ss">${esc(us.role||'Administrador')}</div></div>
-      <button class="iconbtn del" data-deluser="${delId}" title="${owner?'Conta dona protegida — não pode ser removida':'Remover'}" ${blocked?'disabled style="opacity:.35;cursor:not-allowed"':''}>✕</button></div>`); });
+    `<div class="userwrap"><div class="listcard"><div class="num">👤</div>
+      <div class="body"><div class="tt">${esc(us.u)} ${us.u===me?'<span class="small" style="color:var(--green-d)">(você)</span>':''} ${owner?'<span class="small" style="color:var(--navy)">🔒 dono</span>':''}</div><div class="ss">${esc(role)}</div></div>
+      ${editBtn}
+      <button class="iconbtn del" data-deluser="${delId}" title="${owner?'Conta dona protegida — não pode ser removida':'Remover'}" ${blocked?'disabled style="opacity:.35;cursor:not-allowed"':''}>✕</button></div>${editor}</div>`); });
 }
 
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
@@ -949,6 +969,20 @@ document.getElementById('adminBody').addEventListener('click',async e=>{
   if(d.deluser!==undefined){ if(CLOUD){ if(decodeURIComponent(d.deluser).toLowerCase()==='admin') return; await API.del('/api/users/'+d.deluser); await loadUsers(); } else { if(AUTH.users[+d.deluser] && (AUTH.users[+d.deluser].u||'').toLowerCase()==='admin') return; if(AUTH.users.length>1){ AUTH.users.splice(+d.deluser,1); saveAuth(); renderUsers(); } } }
   if(d.delbanner!==undefined){ await API.del('/api/banner/'+d.delbanner); await reloadState(); }
   if(d.delevent!==undefined){ await API.del('/api/event/'+d.delevent); await reloadState(); }
+  if(d.edituser!==undefined){ const ed=document.getElementById('ued-'+d.edituser); if(ed) ed.classList.toggle('hidden'); }
+  if(d.saveuser!==undefined){ const i=d.saveuser;
+    const role=document.querySelector(`[data-erole="${i}"]`)?.value;
+    const pass=document.querySelector(`[data-epass="${i}"]`)?.value||'';
+    const msg=document.querySelector(`[data-emsg="${i}"]`);
+    if(pass && pass.length<4){ if(msg){msg.style.color='#c0392b';msg.textContent='A senha precisa de ao menos 4 caracteres.';} return; }
+    if(CLOUD){ const uname=decodeURIComponent(d.uname);
+      const {ok,data}=await API.post('/api/users/update',{u:uname,role,password:pass});
+      if(ok){ if(msg){msg.style.color='var(--green-d)';msg.textContent='✓ Salvo!';} await loadUsers(); }
+      else { if(msg){msg.style.color='#c0392b';msg.textContent=data.error||'Erro ao salvar.';} }
+    } else { const idx=+d.uname; const us=AUTH.users[idx]; if(us){ const owner=(us.u||'').toLowerCase()==='admin';
+      us.role = owner ? 'Administrador' : (role||us.role); if(pass) us.h=await sha(pass); saveAuth(); renderUsers();
+    } }
+  }
 });
 // salvar licença/crédito das músicas (modo nuvem)
 document.getElementById('adminBody').addEventListener('change',async e=>{

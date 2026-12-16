@@ -238,6 +238,27 @@ async function api(request, env, url){
     await env.DB.prepare("DELETE FROM users WHERE u=?").bind(u).run();
     return json({ ok:true });
   }
+  if(p==="/api/users/update" && method==="POST"){
+    const caller = await env.DB.prepare("SELECT role FROM users WHERE u=?").bind(me).first();
+    if((caller?.role||"") !== "Administrador") return json({ error:"Apenas administradores podem editar usuários." }, 403);
+    const { u, role, password } = await request.json().catch(()=>({}));
+    if(!u) return json({ error:"Usuário não informado" }, 400);
+    const target = await env.DB.prepare("SELECT u FROM users WHERE lower(u)=lower(?)").bind(u).first();
+    if(!target) return json({ error:"Usuário não encontrado" }, 404);
+    const isOwner = target.u.toLowerCase()==="admin";
+    if(isOwner && me.toLowerCase()!=="admin") return json({ error:"Só o próprio admin pode alterar a conta dona." }, 403);
+    // função
+    if(role!==undefined){
+      const r = isOwner ? "Administrador" : (["Administrador","Editor"].includes(role) ? role : "Editor");
+      await env.DB.prepare("UPDATE users SET role=? WHERE u=?").bind(r, target.u).run();
+    }
+    // senha
+    if(password!==undefined && password!==""){
+      if(String(password).length < 4) return json({ error:"A nova senha precisa de ao menos 4 caracteres" }, 400);
+      await env.DB.prepare("UPDATE users SET h=? WHERE u=?").bind(await sha(password), target.u).run();
+    }
+    return json({ ok:true });
+  }
   if(p==="/api/password" && method==="POST"){
     const { current, next } = await request.json().catch(()=>({}));
     const user = await env.DB.prepare("SELECT h FROM users WHERE u=?").bind(me).first();
