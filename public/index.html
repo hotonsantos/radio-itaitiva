@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v2 -->
+<!-- build: cloud-v3 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -487,7 +487,7 @@
   </div>
 </div>
 
-<audio id="player" preload="none" crossorigin="anonymous"></audio>
+<audio id="player" preload="auto"></audio>
 
 <!-- STICKY -->
 <div class="sticky" id="sticky">
@@ -596,9 +596,12 @@ async function cloudTick(startAudio){
   const changed = np.id!==lastTrackId;
   if(changed){ lastTrackId=np.id; if(np.kind!=='ad'){ historyArr.unshift({t:np.title,a:np.artist}); historyArr=historyArr.slice(0,5); renderHistory(); } }
   if(playing && player && (startAudio || changed)){
-    player.src='/audio/'+np.id;
-    player.onloadedmetadata=()=>{ try{ player.currentTime=np.offset||0; }catch(e){} player.play().catch(()=>{}); };
+    const want='/audio/'+np.id;
+    if(!player.src.endsWith(want)) player.src=want;
+    const seek=()=>{ if(np.offset){ try{ player.currentTime=np.offset; }catch(e){} } };
+    player.onloadedmetadata=seek;
     player.onended=()=>cloudTick(true);
+    player.play().then(()=>{ if(player.readyState>=1) seek(); }).catch(err=>{ console.log('play bloqueado:', err&&err.name); });
   }
 }
 
