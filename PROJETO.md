@@ -2,7 +2,7 @@
 
 > Documento vivo de contexto. Serve para **retomar o trabalho do zero** caso o chat feche
 > ou o PC desligue. Atualizar sempre que algo importante mudar.
-> Última atualização: **16/12/2026** — build atual **cloud-v24**.
+> Última atualização: **16/12/2026** — build atual **cloud-v27**.
 
 ---
 
@@ -116,6 +116,9 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
 - **v23** — Correção de corrida: ao entrar pela intro com o worker "frio", tocava o som de
   demonstração sintetizado; agora sempre toca a **música real** sincronizada.
 - **v24** — Pedidos de música: formulário da home passa a salvar no banco e aba 📨 Pedidos no Admin.
+- **v25** — Home enxuta/responsiva: player único no rodapé (play+volume+música), notícias em evidência no topo, 3→1 player.
+- **v26** — Banner "destaque" contido (máx 150px, centralizado, rótulo Publicidade) + toast de pedido novo só p/ admin logado.
+- **v27** — Open Graph (preview no WhatsApp), PWA (manifest.json, instalável) e Media Session (música+logo na tela de bloqueio).
 
 ## 10. Ideias / pendências abertas
 - (Opção) Rótulo mostrar **"ouvindo agora"** (só quem está com som tocando) em vez de "conectados".
