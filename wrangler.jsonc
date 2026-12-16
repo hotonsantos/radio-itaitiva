@@ -18,7 +18,7 @@
     {
       "binding": "DB",
       "database_name": "radio-itaitiva",
-      "database_id": "LOCAL",
+      "database_id": "1fb9c386-5e4c-4840-a885-c4a5de2ef8a4",
       "migrations_dir": "migrations"
     }
   ],
