@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v14 -->
+<!-- build: cloud-v15 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -198,65 +198,46 @@
   .nm-pad h1{font-family:'Sora';font-size:22px;color:var(--navy);margin:8px 0 6px}
   .nm-body{color:#333;line-height:1.6;white-space:pre-wrap;margin-top:10px}
   /* ---- Intro / splash ---- */
-  #intro{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
-    background:radial-gradient(1200px 700px at 70% -10%,#1f2a4d 0%,#13142f 55%,#0c0d22 100%);
-    overflow:hidden;transition:opacity .7s ease,visibility .7s ease}
-  #intro.hide{opacity:0;visibility:hidden}
-  .intro-glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:floaty 9s ease-in-out infinite}
-  .intro-glow.g1{width:420px;height:420px;background:#6FB23A;top:-120px;left:-90px}
-  .intro-glow.g2{width:360px;height:360px;background:#9ED43F;bottom:-120px;right:-80px;animation-delay:-4s}
-  @keyframes floaty{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,40px) scale(1.12)}}
-  .intro-inner{position:relative;z-index:4;text-align:center;padding:24px;max-width:92vw}
-  .intro-logo img{width:min(440px,78vw);filter:drop-shadow(0 18px 40px rgba(0,0,0,.45));
-    animation:logoin 1.1s cubic-bezier(.2,.8,.2,1) both}
-  @keyframes logoin{0%{opacity:0;transform:translateY(24px) scale(.82)}60%{opacity:1}100%{opacity:1;transform:translateY(0) scale(1)}}
-  .intro-eq{display:flex;gap:6px;justify-content:center;align-items:flex-end;height:42px;margin:22px 0 10px;
-    opacity:0;animation:fadein .6s ease .7s forwards}
-  .intro-eq span{width:7px;height:14px;border-radius:4px;background:linear-gradient(180deg,#9ED43F,#6FB23A);
-    animation:eq 1s ease-in-out infinite}
-  .intro-eq span:nth-child(1){animation-delay:-.9s}.intro-eq span:nth-child(2){animation-delay:-.7s}
-  .intro-eq span:nth-child(3){animation-delay:-.5s}.intro-eq span:nth-child(4){animation-delay:-.3s}
-  .intro-eq span:nth-child(5){animation-delay:-.6s}.intro-eq span:nth-child(6){animation-delay:-.2s}
-  .intro-eq span:nth-child(7){animation-delay:-.8s}
-  @keyframes eq{0%,100%{height:10px}50%{height:40px}}
-  @keyframes fadein{to{opacity:1}}
-  .intro-tag{color:#dfe7ff;font-weight:600;letter-spacing:.3px;font-size:15px;opacity:0;animation:fadein .6s ease 1s forwards}
-  .intro-btn{margin-top:26px;display:inline-flex;align-items:center;gap:9px;cursor:pointer;border:none;
-    font-family:'Sora';font-weight:700;font-size:16px;color:#13142f;padding:14px 34px;border-radius:999px;
-    background:linear-gradient(135deg,#9ED43F,#6FB23A);box-shadow:0 12px 30px rgba(111,178,58,.45);
-    opacity:0;animation:fadein .6s ease 1.25s forwards,pulse 2.4s ease-in-out 2s infinite}
-  .intro-btn:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(111,178,58,.6)}
-  @keyframes pulse{0%,100%{box-shadow:0 12px 30px rgba(111,178,58,.45)}50%{box-shadow:0 12px 44px rgba(158,212,63,.75)}}
-  @media(prefers-reduced-motion:reduce){.intro-logo img,.intro-eq,.intro-tag,.intro-btn,.intro-glow,.intro-eq span{animation:none;opacity:1}}
-  /* árvores de limão taiti */
-  .intro-tree{position:absolute;bottom:-14px;width:300px;max-width:42vw;height:auto;z-index:1;
-    filter:drop-shadow(0 18px 26px rgba(0,0,0,.4));opacity:0;animation:fadein 1s ease .3s forwards}
-  .tree-l{left:-60px}
-  .tree-r{right:-60px;transform:scaleX(-1)}
-  .intro-tree .trunk{fill:#5b3a21}
-  .intro-tree .leaf{fill:#6FB23A}
-  .intro-tree .leaf.d{fill:#4d8323}
-  .intro-tree .lime circle{fill:#9ED43F}
-  .intro-tree .lime .sh{fill:#e6f6c7}
-  .intro-tree .canopy{transform-origin:110px 196px;animation:sway 4.2s ease-in-out infinite}
-  .tree-r .canopy{animation-delay:-2.1s}
-  @keyframes sway{0%,100%{transform:rotate(-2.6deg)}50%{transform:rotate(2.6deg)}}
-  .intro-tree .hang{animation:hangsway 4.2s ease-in-out infinite;transform-origin:center}
-  @keyframes hangsway{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(2px) rotate(4deg)}}
-  /* anéis de rádio atrás do logo */
-  .intro-logo{position:relative;display:inline-block}
-  .intro-logo img{position:relative;z-index:2}
-  .intro-rings{position:absolute;left:50%;top:52%;width:36px;height:36px;border-radius:50%;z-index:1;
-    transform:translate(-50%,-50%);box-shadow:0 0 0 0 rgba(158,212,63,.5);animation:rings 2.8s ease-out infinite}
-  @keyframes rings{0%{box-shadow:0 0 0 0 rgba(158,212,63,.5)}100%{box-shadow:0 0 0 260px rgba(158,212,63,0)}}
+  #intro{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(circle at 50% 32%,rgba(158,212,63,.38),transparent 55%),
+      radial-gradient(circle at 15% 85%,rgba(18,53,36,.12),transparent 50%),
+      linear-gradient(180deg,#ffffff 0%,#eef7e2 100%);
+    overflow:hidden;transition:opacity .75s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1),visibility .75s ease}
+  #intro.hide{opacity:0;visibility:hidden;transform:translateY(-40px) scale(1.03)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.6)}70%{box-shadow:0 0 0 10px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
   /* limões/folhas caindo (canvas) — seguem o mouse */
-  .intro-canvas{position:absolute;inset:0;z-index:2;pointer-events:none}
-  .intro-btns{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:26px}
-  .intro-btn-ghost{cursor:pointer;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);
-    color:#eaf2ff;font-family:'Sora';font-weight:700;font-size:14px;padding:11px 26px;border-radius:999px;
-    opacity:0;animation:fadein .6s ease 1.45s forwards;transition:.2s}
-  .intro-btn-ghost:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.6)}
-  .intro-hint{color:#aeb8da;font-size:12px;margin-top:14px;opacity:0;animation:fadein .6s ease 1.6s forwards}
+  .intro-canvas{position:absolute;inset:0;z-index:1;pointer-events:none}
+  /* cartão central glassmorphism */
+  .intro-card{position:relative;z-index:4;width:min(540px,92vw);text-align:center;
+    background:rgba(255,255,255,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border:1px solid rgba(18,53,36,.14);border-radius:32px;padding:clamp(26px,4vw,42px);
+    box-shadow:0 30px 70px rgba(18,53,36,.16);animation:introPop .85s cubic-bezier(.22,1,.36,1) both}
+  @keyframes introPop{0%{opacity:0;transform:translateY(26px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+  .intro-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 15px;border-radius:999px;
+    background:rgba(158,212,63,.28);border:1px solid rgba(18,53,36,.15);color:var(--green-d);
+    font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-bottom:20px}
+  .intro-pill .dot{width:8px;height:8px;border-radius:50%;background:#16a34a;animation:pulse 1.8s infinite}
+  .intro-logobox{background:#fff;border-radius:22px;padding:18px 22px;border:1px solid rgba(18,53,36,.1);
+    margin-bottom:22px;box-shadow:0 12px 30px rgba(18,53,36,.07);animation:introBob 4s ease-in-out infinite}
+  @keyframes introBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .intro-logobox svg{width:100%;max-width:330px;height:auto;display:block;margin:0 auto}
+  .intro-welcome{font-family:'Sora';font-size:clamp(1.5rem,3.4vw,2.1rem);font-weight:800;line-height:1.15;
+    color:var(--navy);margin-bottom:10px}
+  .intro-welcome span{position:relative;color:var(--green-d);white-space:nowrap}
+  .intro-welcome span::after{content:'';position:absolute;left:0;bottom:3px;width:100%;height:10px;
+    background:var(--lime);opacity:.55;border-radius:5px;z-index:-1}
+  .intro-desc{font-size:.98rem;line-height:1.6;color:var(--txt-dim);max-width:420px;margin:0 auto 26px}
+  .intro-btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .intro-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;border:none;
+    font-family:'Sora';font-weight:800;font-size:16px;color:#fff;padding:15px 30px;border-radius:16px;
+    background:linear-gradient(135deg,var(--navy),#23255a);box-shadow:0 16px 32px rgba(23,24,62,.28);transition:.22s}
+  .intro-btn:hover{transform:translateY(-2px);background:linear-gradient(135deg,var(--green-d),var(--green));box-shadow:0 18px 38px rgba(111,178,58,.42)}
+  .intro-btn-ghost{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    border:1px solid rgba(18,53,36,.16);background:rgba(255,255,255,.9);color:var(--green-d);
+    font-family:'Sora';font-weight:700;font-size:14px;padding:14px 24px;border-radius:16px;transition:.22s}
+  .intro-btn-ghost:hover{background:#fff;border-color:var(--green);transform:translateY(-2px)}
+  .intro-hint{color:#6b7280;font-size:12px;margin-top:16px}
+  @media(prefers-reduced-motion:reduce){.intro-card,.intro-logobox{animation:none}}
   .intro-replay{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--green-d);
     font-weight:700;font-size:13px;padding:8px 13px;border-radius:999px;transition:.2s}
   .intro-replay:hover{background:var(--lime-soft);border-color:var(--green)}
@@ -367,50 +348,50 @@
 
 <!-- ================= INTRO / SPLASH ================= -->
 <div id="intro">
-  <div class="intro-glow g1"></div>
-  <div class="intro-glow g2"></div>
-
-  <!-- árvore de limão taiti (esquerda) -->
-  <svg class="intro-tree tree-l" viewBox="0 0 220 320" aria-hidden="true">
-    <path class="trunk" d="M104 320 C100 250 96 210 100 170 L120 170 C124 210 120 250 116 320 Z"/>
-    <g class="canopy">
-      <circle cx="110" cy="120" r="78" class="leaf d"/>
-      <circle cx="60" cy="150" r="52" class="leaf d"/>
-      <circle cx="162" cy="150" r="52" class="leaf d"/>
-      <circle cx="110" cy="118" r="66" class="leaf"/>
-      <circle cx="70" cy="146" r="42" class="leaf"/>
-      <circle cx="152" cy="146" r="42" class="leaf"/>
-      <g class="lime hang"><circle cx="78" cy="176" r="11"/><circle cx="74" cy="172" r="3" class="sh"/></g>
-      <g class="lime hang"><circle cx="150" cy="168" r="12"/><circle cx="146" cy="164" r="3" class="sh"/></g>
-      <g class="lime hang"><circle cx="112" cy="190" r="10"/><circle cx="108" cy="186" r="3" class="sh"/></g>
-    </g>
-  </svg>
-
-  <!-- árvore de limão taiti (direita) -->
-  <svg class="intro-tree tree-r" viewBox="0 0 220 320" aria-hidden="true">
-    <path class="trunk" d="M104 320 C100 250 96 210 100 170 L120 170 C124 210 120 250 116 320 Z"/>
-    <g class="canopy">
-      <circle cx="110" cy="120" r="78" class="leaf d"/>
-      <circle cx="60" cy="150" r="52" class="leaf d"/>
-      <circle cx="162" cy="150" r="52" class="leaf d"/>
-      <circle cx="110" cy="118" r="66" class="leaf"/>
-      <circle cx="70" cy="146" r="42" class="leaf"/>
-      <circle cx="152" cy="146" r="42" class="leaf"/>
-      <g class="lime hang"><circle cx="82" cy="170" r="12"/><circle cx="78" cy="166" r="3" class="sh"/></g>
-      <g class="lime hang"><circle cx="150" cy="176" r="11"/><circle cx="146" cy="172" r="3" class="sh"/></g>
-      <g class="lime hang"><circle cx="112" cy="188" r="10"/><circle cx="108" cy="184" r="3" class="sh"/></g>
-    </g>
-  </svg>
-
   <canvas id="limeCanvas" class="intro-canvas"></canvas>
 
-  <div class="intro-inner">
-    <div class="intro-logo">
-      <span class="intro-rings"></span>
-      <img src="logo.png" alt="Rádio Itaitiva">
+  <div class="intro-card">
+    <div class="intro-pill"><span class="dot"></span> Transmissão digital 24h</div>
+
+    <div class="intro-logobox">
+      <svg viewBox="0 0 540 245" role="img" aria-label="Logo Rádio Itaitiva">
+        <defs>
+          <filter id="introNavyShadow" x="-10%" y="-10%" width="130%" height="140%">
+            <feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#17183E" flood-opacity="0.32"/>
+          </filter>
+          <radialGradient id="introLimePulp" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#b7e879"/><stop offset="75%" stop-color="#86cc3b"/><stop offset="100%" stop-color="#6ab524"/>
+          </radialGradient>
+          <linearGradient id="introLeafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#88c946"/><stop offset="100%" stop-color="#2d6923"/>
+          </linearGradient>
+        </defs>
+        <g transform="translate(390, 22)">
+          <path d="M18,75 C12,35 45,12 96,4 C84,48 64,74 26,82 Z" fill="url(#introLeafGrad)" stroke="#123524" stroke-width="2.5"/>
+          <path d="M24,78 C46,52 72,28 92,8" fill="none" stroke="#1b471b" stroke-width="2" stroke-linecap="round"/>
+          <path d="M42,74 C76,66 112,84 128,124 C92,118 64,104 42,82 Z" fill="url(#introLeafGrad)" stroke="#123524" stroke-width="2.5"/>
+          <path d="M46,78 C78,84 104,98 122,118" fill="none" stroke="#1b471b" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <text x="26" y="150" font-family="'Sora','Plus Jakarta Sans',sans-serif" font-weight="800" font-size="118" letter-spacing="-4"
+          fill="#9ED43F" stroke="#123524" stroke-width="11" paint-order="stroke fill" stroke-linejoin="round">Rádio</text>
+        <g transform="translate(408, 122)">
+          <circle cx="0" cy="0" r="56" fill="#2b7a1f" stroke="#123524" stroke-width="3"/>
+          <circle cx="0" cy="0" r="50" fill="#f7fceb"/>
+          <circle cx="0" cy="0" r="44" fill="url(#introLimePulp)"/>
+          <g stroke="#f7fceb" stroke-width="3.2" stroke-linecap="round">
+            <line x1="0" y1="-44" x2="0" y2="44"/><line x1="-44" y1="0" x2="44" y2="0"/>
+            <line x1="-31" y1="-31" x2="31" y2="31"/><line x1="31" y1="-31" x2="-31" y2="31"/>
+          </g>
+          <circle cx="0" cy="0" r="6" fill="#f7fceb"/>
+        </g>
+        <text x="54" y="204" font-family="'Sora','Plus Jakarta Sans',sans-serif" font-weight="800" font-size="86" letter-spacing="-2"
+          fill="#17183E" filter="url(#introNavyShadow)">Itaitiva</text>
+      </svg>
     </div>
-    <div class="intro-eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    <div class="intro-tag">Ao vivo • 24 horas no ar 🍋</div>
+
+    <h2 class="intro-welcome">Sintonize a energia que <span>renova</span> o seu dia.</h2>
+    <p class="intro-desc">Mova o cursor pelos limões ou clique abaixo para entrar na programação ao vivo.</p>
+
     <div class="intro-btns">
       <button id="introBtn" class="intro-btn"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M8 5v14l11-7z"/></svg> Acessar a rádio</button>
       <button id="introBtnSilent" class="intro-btn-ghost">Entrar no site</button>
