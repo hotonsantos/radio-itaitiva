@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v4 -->
+<!-- build: cloud-v5 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -331,6 +331,15 @@
               <input class="field" id="upTrackArtist" placeholder="Artista (opcional)">
               <button class="btn" id="upTrack">⬆ Enviar música</button>
             </div>
+            <div class="addrow" style="flex-wrap:wrap">
+              <select class="field" id="upTrackLicense" style="max-width:260px" title="Status de licença / direitos desta música">
+                <option value="cc">Creative Commons / livre de royalties</option>
+                <option value="dominio">Domínio público</option>
+                <option value="propria">Própria (conteúdo seu)</option>
+                <option value="ecad">Comercial — coberta pelo ECAD</option>
+              </select>
+              <input class="field" id="upTrackCredit" placeholder="Crédito / fonte da licença (ex.: Artista — CC BY, via Pixabay)">
+            </div>
             <div class="small" id="upTrackMsg"></div>
           </div>
         </div>
@@ -536,7 +545,7 @@ function hydrate(st){
   STATE.ads.everySongs = (st.ads&&st.ads.everySongs!=null) ? st.ads.everySongs : 3;
   STATE.schedule = st.schedule || [];
   STATE.social = st.social || {instagram:'',whatsapp:'',youtube:''};
-  STATE.autodj.tracks = ((st.tracks&&st.tracks.music)||[]).map(t=>({id:t.id,t:t.title,a:t.artist,duration:t.duration}));
+  STATE.autodj.tracks = ((st.tracks&&st.tracks.music)||[]).map(t=>({id:t.id,t:t.title,a:t.artist,duration:t.duration,license:t.license||'cc',credit:t.credit||''}));
   STATE.ads.items = ((st.tracks&&st.tracks.ads)||[]).map(t=>({id:t.id,label:t.title,duration:t.duration}));
   BANNERS = st.banners||[]; EVENTS = st.events||[];
 }
@@ -731,13 +740,31 @@ function renderPublic(){
 }
 
 /* ---------- ADMIN ---------- */
+const LIC_INFO = {
+  cc:      { label:'Creative Commons / livre', color:'#538C27', bg:'#EAF6D8' },
+  dominio: { label:'Domínio público',          color:'#17183E', bg:'#E6E7F2' },
+  propria: { label:'Própria',                  color:'#1565C0', bg:'#E3F0FB' },
+  ecad:    { label:'ECAD (comercial)',         color:'#B26A00', bg:'#FDEFD6' },
+};
+function licBadge(lic){ const d=LIC_INFO[lic]||LIC_INFO.cc;
+  return `<span class="small" style="padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;color:${d.color};background:${d.bg}">${d.label}</span>`; }
+function licOptions(sel){ return Object.entries(LIC_INFO).map(([k,d])=>
+  `<option value="${k}" ${k===(sel||'cc')?'selected':''}>${d.label}</option>`).join(''); }
+
 function renderAdmin(){
   // AutoDJ
   document.querySelectorAll('#djMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===STATE.autodj.mode));
   const tl=document.getElementById('trackList'); tl.innerHTML='';
-  STATE.autodj.tracks.forEach((tk,i)=>{ tl.insertAdjacentHTML('beforeend',
+  STATE.autodj.tracks.forEach((tk,i)=>{
+    const licEditor = CLOUD
+      ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
+           <select class="field licsel" data-lic="${i}" style="margin-bottom:0;max-width:240px;font-size:12px">${licOptions(tk.license)}</select>
+           <input class="field" data-licredit="${i}" value="${esc(tk.credit||'')}" placeholder="crédito / fonte da licença" style="margin-bottom:0;max-width:240px;font-size:12px">
+         </div>`
+      : '';
+    tl.insertAdjacentHTML('beforeend',
     `<div class="listcard"><div class="num">${i+1}</div>
-      <div class="body"><div class="tt">${esc(tk.t)}</div><div class="ss">${esc(tk.a)}</div></div>
+      <div class="body"><div class="tt">${esc(tk.t)} ${CLOUD?licBadge(tk.license):''}</div><div class="ss">${esc(tk.a)}</div>${licEditor}</div>
       <button class="iconbtn" data-up="${i}" title="Subir">↑</button>
       <button class="iconbtn" data-down="${i}" title="Descer">↓</button>
       <button class="iconbtn del" data-deltrack="${i}" title="Remover">✕</button></div>`); });
@@ -869,6 +896,21 @@ document.getElementById('adminBody').addEventListener('click',async e=>{
   if(d.delbanner!==undefined){ await API.del('/api/banner/'+d.delbanner); await reloadState(); }
   if(d.delevent!==undefined){ await API.del('/api/event/'+d.delevent); await reloadState(); }
 });
+// salvar licença/crédito das músicas (modo nuvem)
+document.getElementById('adminBody').addEventListener('change',async e=>{
+  const d=e.target.dataset; if(!CLOUD) return;
+  let i;
+  if(d.lic!==undefined) i=+d.lic;
+  else if(d.licredit!==undefined) i=+d.licredit;
+  else return;
+  const tk=STATE.autodj.tracks[i]; if(!tk||!tk.id) return;
+  const card=e.target.closest('.listcard');
+  const lic=card?.querySelector('[data-lic]')?.value || tk.license || 'cc';
+  const credit=card?.querySelector('[data-licredit]')?.value || '';
+  tk.license=lic; tk.credit=credit;
+  if(d.lic!==undefined){ const badge=card.querySelector('.tt .small'); if(badge) badge.outerHTML=licBadge(lic); }
+  await API.post('/api/track-meta',{id:tk.id,license:lic,credit});
+});
 document.getElementById('addTrack').onclick=()=>{ const t=val('newTrackT'),a=val('newTrackA');
   if(!t)return; STATE.autodj.tracks.push({t, a:a||'—'}); clear('newTrackT','newTrackA'); renderAdmin(); };
 document.getElementById('addAd').onclick=()=>{ const l=val('newAd'); if(!l)return; STATE.ads.items.push({label:l}); clear('newAd'); renderAdmin(); };
@@ -897,11 +939,12 @@ async function doUpload(fileId, kind, titleFn, msgId, clears){
   const dur=await getDuration(f);
   const fd=new FormData(); fd.append('file',f); fd.append('kind',kind); fd.append('duration',String(dur));
   fd.append('title', titleFn(f)); const art=val('upTrackArtist'); if(kind==='music'&&art) fd.append('artist',art);
+  if(kind==='music'){ const ls=document.getElementById('upTrackLicense'); if(ls) fd.append('license', ls.value); const cr=val('upTrackCredit'); if(cr) fd.append('credit', cr); }
   const {ok,data}=await API.uploadTo('/api/upload',fd);
   if(ok){ msg.textContent='✓ Enviado!'; inp.value=''; (clears||[]).forEach(i=>document.getElementById(i).value=''); await reloadState(); setTimeout(()=>msg.textContent='',2500); }
   else msg.textContent='Erro: '+(data.error||'falha no upload');
 }
-document.getElementById('upTrack').onclick=()=>doUpload('upTrackFile','music', f=>f.name.replace(/\.[^.]+$/,''), 'upTrackMsg', ['upTrackArtist']);
+document.getElementById('upTrack').onclick=()=>doUpload('upTrackFile','music', f=>f.name.replace(/\.[^.]+$/,''), 'upTrackMsg', ['upTrackArtist','upTrackCredit']);
 document.getElementById('upAd').onclick=()=>doUpload('upAdFile','ad', f=>val('upAdTitle')||f.name.replace(/\.[^.]+$/,''), 'upAdMsg', ['upAdTitle']);
 document.getElementById('upBanner').onclick=async ()=>{
   const inp=document.getElementById('upBannerFile'); const f=inp.files[0]; const msg=document.getElementById('upBannerMsg');

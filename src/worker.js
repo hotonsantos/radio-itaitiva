@@ -31,7 +31,11 @@ let initPromise;
 function ensureInit(env){
   if(initPromise) return initPromise;
   initPromise = (async ()=>{
-    await env.DB.exec("CREATE TABLE IF NOT EXISTS tracks (id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'music', title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', r2key TEXT NOT NULL, duration REAL NOT NULL DEFAULT 0, ord INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS tracks (id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'music', title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', r2key TEXT NOT NULL, duration REAL NOT NULL DEFAULT 0, ord INTEGER NOT NULL DEFAULT 0, license TEXT NOT NULL DEFAULT 'cc', credit TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
+    // migração: adiciona colunas de licença em bancos antigos (ignora se já existem)
+    for(const col of ["license TEXT NOT NULL DEFAULT 'cc'", "credit TEXT NOT NULL DEFAULT ''"]){
+      try { await env.DB.exec("ALTER TABLE tracks ADD COLUMN "+col); } catch(e){ /* coluna já existe */ }
+    }
     await env.DB.exec("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS users (u TEXT PRIMARY KEY, h TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'Administrador')");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, u TEXT NOT NULL, expires INTEGER NOT NULL)");
@@ -77,7 +81,7 @@ function needAuth(){ return json({ error:"Não autorizado" }, 401); }
 
 // ---------- faixas / timeline ----------
 async function listTracks(env){
-  const r = await env.DB.prepare("SELECT id,kind,title,artist,duration,ord FROM tracks ORDER BY kind, ord, created_at").all();
+  const r = await env.DB.prepare("SELECT id,kind,title,artist,duration,ord,license,credit FROM tracks ORDER BY kind, ord, created_at").all();
   const rows = r.results || [];
   return { music: rows.filter(t=>t.kind==="music"), ads: rows.filter(t=>t.kind==="ad") };
 }
@@ -176,12 +180,24 @@ async function api(request, env, url){
     const title = (form.get("title")||file.name||"Sem título").toString().slice(0,120);
     const artist = (form.get("artist")||"").toString().slice(0,120);
     const duration = Math.max(0, +(form.get("duration")||0));
+    const LIC = ["propria","cc","dominio","ecad"];
+    const license = LIC.includes((form.get("license")||"").toString()) ? form.get("license").toString() : "cc";
+    const credit = (form.get("credit")||"").toString().slice(0,300);
     const id = uid(); const r2key = `audio/${id}`;
     await env.AUDIO.put(r2key, await file.arrayBuffer(), { httpMetadata:{ contentType:file.type||"audio/mpeg" } });
     const mx = await env.DB.prepare("SELECT COALESCE(MAX(ord),0) m FROM tracks WHERE kind=?").bind(kind).first();
-    await env.DB.prepare("INSERT INTO tracks (id,kind,title,artist,r2key,duration,ord,created_at) VALUES (?,?,?,?,?,?,?,?)")
-      .bind(id, kind, title, artist, r2key, duration, (mx?.m||0)+1, Date.now()).run();
-    return json({ id, kind, title, artist, duration });
+    await env.DB.prepare("INSERT INTO tracks (id,kind,title,artist,r2key,duration,ord,license,credit,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+      .bind(id, kind, title, artist, r2key, duration, (mx?.m||0)+1, license, credit, Date.now()).run();
+    return json({ id, kind, title, artist, duration, license, credit });
+  }
+  if(p==="/api/track-meta" && method==="POST"){
+    const { id, license, credit } = await request.json().catch(()=>({}));
+    if(!id) return json({ error:"id ausente" }, 400);
+    const LIC = ["propria","cc","dominio","ecad"];
+    const lic = LIC.includes(license) ? license : "cc";
+    await env.DB.prepare("UPDATE tracks SET license=?, credit=? WHERE id=?")
+      .bind(lic, (credit||"").toString().slice(0,300), id).run();
+    return json({ ok:true });
   }
   if(p.startsWith("/api/track/") && method==="DELETE"){
     const id = p.slice("/api/track/".length);
