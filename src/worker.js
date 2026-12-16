@@ -141,6 +141,83 @@ async function serveAudio(request, env, key){
   return new Response(obj.body, { status, headers });
 }
 
+// ---------- YouTube (feed público RSS do canal) ----------
+function decodeXml(s){
+  return String(s||"")
+    .replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">")
+    .replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&apos;/g,"'")
+    .replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(+n));
+}
+// Busca uma URL com resiliência: tenta direto e, se o YouTube bloquear o servidor
+// (comum com IPs de datacenter), cai para um proxy público que busca pela infra deles.
+async function robustText(target){
+  try{
+    const r = await fetch(target, {
+      headers:{ "user-agent":"Mozilla/5.0 (compatible; RadioFeedBot/1.0)", "accept-language":"pt-BR,pt;q=0.9" },
+      cf:{ cacheTtl:1800, cacheEverything:true }
+    });
+    if(r.ok){ const t = await r.text(); if(t && t.length>80) return t; }
+  }catch(e){}
+  try{
+    const r2 = await fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(target), { cf:{ cacheTtl:1800, cacheEverything:true } });
+    if(r2.ok){ const t = await r2.text(); if(t && t.length>80) return t; }
+  }catch(e){}
+  return "";
+}
+function parseYtXml(xml, max){
+  const out = [];
+  for(const e of String(xml||"").split("<entry>").slice(1)){
+    const vid = (e.match(/<yt:videoId>([^<]+)<\/yt:videoId>/)||[])[1];
+    if(!vid) continue;
+    const title = decodeXml((e.match(/<title>([^<]*)<\/title>/)||[])[1]||"Vídeo");
+    const published = (e.match(/<published>([^<]+)<\/published>/)||[])[1]||"";
+    out.push({ id:vid, title, published, url:"https://www.youtube.com/watch?v="+vid, thumb:"https://i.ytimg.com/vi/"+vid+"/hqdefault.jpg" });
+    if(out.length>=max) break;
+  }
+  return out;
+}
+// Descobre o channelId (UC...) a partir do que o admin digitou (link, @handle, /c/, /user/ ou o próprio ID).
+async function resolveYtChannelId(src){
+  const s = (src||"").trim();
+  if(!s) return "";
+  let m = s.match(/channel\/(UC[0-9A-Za-z_-]{20,})/);
+  if(m) return m[1];
+  if(/^UC[0-9A-Za-z_-]{20,}$/.test(s)) return s;
+  let target;
+  if(/^https?:\/\//i.test(s)) target = s;
+  else if(s.startsWith("@")) target = "https://www.youtube.com/"+s;
+  else target = "https://www.youtube.com/@"+s.replace(/^\/+/,"");
+  const html = await robustText(target);
+  if(!html) return "";
+  const mm = html.match(/"(?:channelId|externalId)":"(UC[0-9A-Za-z_-]{20,})"/)
+          || html.match(/channel\/(UC[0-9A-Za-z_-]{20,})/);
+  return mm ? mm[1] : "";
+}
+// Lê o RSS do canal (com proxy de reserva) e devolve os vídeos mais recentes.
+async function fetchYtVideos(channelId, max=3){
+  const feed = "https://www.youtube.com/feeds/videos.xml?channel_id="+channelId;
+  let out = parseYtXml(await robustText(feed), max);
+  if(out.length) return out;
+  // último recurso: conversor RSS→JSON
+  try{
+    const r = await fetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(feed), { cf:{ cacheTtl:1800, cacheEverything:true } });
+    if(r.ok){
+      const d = await r.json();
+      if(d && d.status==="ok" && Array.isArray(d.items)){
+        for(const it of d.items.slice(0,max)){
+          const vid = ((it.link||"").match(/[?&]v=([\w-]{6,})/)||[])[1] || ((it.guid||"").match(/([\w-]{11})$/)||[])[1] || "";
+          out.push({
+            id:vid, title:it.title||"Vídeo", published:it.pubDate||"",
+            url:it.link||("https://www.youtube.com/watch?v="+vid),
+            thumb: vid ? "https://i.ytimg.com/vi/"+vid+"/hqdefault.jpg" : (it.thumbnail||"")
+          });
+        }
+      }
+    }
+  }catch(e){}
+  return out;
+}
+
 // ---------- API ----------
 async function api(request, env, url){
   await ensureInit(env);
@@ -158,6 +235,30 @@ async function api(request, env, url){
   }
   if(p==="/api/nowplaying" && method==="GET"){
     return json(await nowPlaying(env));
+  }
+  if(p==="/api/youtube" && method==="GET"){
+    const st = await getState(env);
+    const srcRaw = (st.social && st.social.youtube) ? st.social.youtube : "";
+    const src = srcRaw.trim();
+    if(!src || src==="#") return json({ videos:[] });
+    const c = st.ytcache || {};
+    const sameSrc = c.src===src;
+    // vídeos em cache ainda recentes (30 min) → responde na hora
+    if(sameSrc && Array.isArray(c.videos) && c.videos.length && (Date.now()-(c.at||0)) < 30*60*1000){
+      return json({ videos:c.videos, channelId:c.id||"", cached:true });
+    }
+    // reaproveita o channelId já resolvido pra não raspar a página do canal toda vez
+    const id = (sameSrc && c.id) ? c.id : await resolveYtChannelId(src);
+    let videos = id ? await fetchYtVideos(id, 3) : [];
+    // se a busca falhar (YouTube às vezes bloqueia servidores), mantém os últimos vídeos bons
+    if(!videos.length && sameSrc && Array.isArray(c.videos) && c.videos.length) videos = c.videos;
+    // só regrava o cache quando há algo útil (nunca sobrescreve vídeos bons com vazio)
+    try{
+      if(id || videos.length){
+        await setState(env, { ...st, ytcache:{ src, id:id||c.id||"", videos, at: videos.length ? Date.now() : (c.at||0) } });
+      }
+    }catch(e){}
+    return json({ videos, channelId:id||c.id||"" });
   }
   if(p==="/api/login" && method==="POST"){
     const { u, p:pass } = await request.json().catch(()=>({}));
@@ -280,7 +381,8 @@ async function api(request, env, url){
     if(!file || typeof file==="string") return json({ error:"Imagem ausente" }, 400);
     const id = uid(); const r2key = `img/${id}`;
     await env.AUDIO.put(r2key, await file.arrayBuffer(), { httpMetadata:{ contentType:file.type||"image/jpeg" } });
-    const slot = (form.get("slot")==="patrocinador") ? "patrocinador" : "destaque";
+    const SL = ["destaque","patrocinador","instagram"];
+    const slot = SL.includes((form.get("slot")||"").toString()) ? form.get("slot").toString() : "destaque";
     const mx = await env.DB.prepare("SELECT COALESCE(MAX(ord),0) m FROM banners WHERE slot=?").bind(slot).first();
     await env.DB.prepare("INSERT INTO banners (id,title,link,slot,img,ord,active,created_at) VALUES (?,?,?,?,?,?,1,?)")
       .bind(id, (form.get("title")||"").toString().slice(0,120), (form.get("link")||"").toString().slice(0,300), slot, r2key, (mx?.m||0)+1, Date.now()).run();

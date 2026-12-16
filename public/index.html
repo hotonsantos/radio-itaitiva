@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v18 -->
+<!-- build: cloud-v19 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -264,6 +264,21 @@
   .ev .ds{font-size:13px;color:var(--txt-dim);margin-top:4px;line-height:1.5}
   .bthumb{width:64px;height:42px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:var(--lime-soft)}
   .slot-tag{font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 7px;border-radius:20px;background:var(--lime-soft);color:var(--green-d)}
+  /* cards de redes sociais (YouTube + Instagram) */
+  .feeds{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+  @media(max-width:760px){.feeds{grid-template-columns:1fr}}
+  .vidrow{display:grid;gap:10px}
+  .vidlink{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:14px;padding:8px;background:#fff;transition:.2s}
+  .vidlink:hover{border-color:var(--green);box-shadow:0 12px 26px -20px rgba(23,24,62,.4)}
+  .vidlink img{width:122px;height:69px;object-fit:cover;border-radius:10px;flex:none;background:#eef1f6}
+  .vidlink .vt{font-weight:700;font-size:13.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .vidlink .vd{font-size:11px;color:var(--txt-dim);margin-top:4px}
+  .iggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .iggrid a{display:block;border-radius:12px;overflow:hidden;aspect-ratio:1/1;background:#eef1f6;border:1px solid var(--line)}
+  .iggrid img{width:100%;height:100%;object-fit:cover;display:block;transition:.25s}
+  .iggrid a:hover img{transform:scale(1.07)}
+  .feed-cta{display:inline-block;margin-top:13px;font-size:12.5px;font-weight:700;color:var(--green-d);text-decoration:none}
+  .feed-cta:hover{text-decoration:underline}
 
   .gate{max-width:380px;margin:60px auto;text-align:center}
   .gate .logo-chip{margin-bottom:20px}
@@ -496,6 +511,19 @@
       <div class="newsgrid" id="newsList"></div>
     </section>
 
+    <section id="socialFeeds" class="feeds hidden">
+      <div class="card hidden" id="ytCard">
+        <h2 class="sec">▶️ Últimos vídeos no YouTube</h2>
+        <div class="vidrow" id="ytList"></div>
+        <a class="feed-cta" id="ytChannelLink" href="#" target="_blank" rel="noopener">Ver canal no YouTube →</a>
+      </div>
+      <div class="card hidden" id="igCard">
+        <h2 class="sec">📸 No Instagram</h2>
+        <div class="iggrid" id="igList"></div>
+        <a class="feed-cta" id="igProfileLink" href="#" target="_blank" rel="noopener">Seguir no Instagram →</a>
+      </div>
+    </section>
+
     <div id="sponsors" class="sponsors hidden">
       <div class="lbl2">Publicidade • Patrocinadores</div>
       <div class="logos" id="sponsorsList"></div>
@@ -684,7 +712,21 @@
           <h2 class="sec">Redes sociais</h2>
           <span class="lbl">Instagram</span><input class="field" id="sInsta" placeholder="https://instagram.com/...">
           <span class="lbl">WhatsApp</span><input class="field" id="sZap" placeholder="https://wa.me/55...">
-          <span class="lbl">YouTube</span><input class="field" id="sYt" placeholder="https://youtube.com/@...">
+          <span class="lbl">YouTube (link do canal ou @handle)</span><input class="field" id="sYt" placeholder="https://youtube.com/@SeuCanal">
+          <p class="small" style="margin-top:8px">Com o link do YouTube preenchido e salvo, o card <b>“Últimos vídeos no YouTube”</b> aparece sozinho na home com os <b>3 vídeos mais recentes</b> (atualiza automaticamente).</p>
+        </div>
+        <div class="card cloud-only" style="margin-top:16px">
+          <h2 class="sec">📸 Posts do Instagram (manual)</h2>
+          <p class="small">O Instagram não permite puxar os posts automaticamente. Suba aqui a imagem de até <b>3 posts</b> e cole o link de cada um — eles aparecem no card <b>“No Instagram”</b> na home.</p>
+          <div id="instaList" style="margin:14px 0"></div>
+          <span class="lbl">Imagem do post (JPG/PNG/WebP)</span>
+          <div class="addrow" style="flex-wrap:wrap">
+            <input class="field" id="upInstaFile" type="file" accept="image/*">
+            <input class="field" id="upInstaLink" placeholder="Link do post (https://instagram.com/p/...)">
+            <input class="field" id="upInstaTitle" placeholder="Legenda curta (opcional)">
+            <button class="btn" id="upInsta">⬆ Adicionar post</button>
+          </div>
+          <div class="small" id="upInstaMsg"></div>
         </div>
       </div>
 
@@ -872,8 +914,8 @@ function hydrate(st){
   STATE.ads.items = ((st.tracks&&st.tracks.ads)||[]).map(t=>({id:t.id,label:t.title,duration:t.duration}));
   BANNERS = st.banners||[]; EVENTS = st.events||[]; NEWS = st.news||[];
 }
-async function reloadState(){ try{ const st=await API.state(); hydrate(st); renderPublic(); renderBanners(); renderEvents(); renderNews();
-  if(location.hash==='#admin' && currentUser()){ renderAdmin(); renderBannerAdmin(); renderEventAdmin(); renderNewsAdmin(); } }catch(e){} }
+async function reloadState(){ try{ const st=await API.state(); hydrate(st); renderPublic(); renderBanners(); renderSocialFeeds(); renderYouTube(); renderEvents(); renderNews();
+  if(location.hash==='#admin' && currentUser()){ renderAdmin(); renderBannerAdmin(); renderInstaAdmin(); renderEventAdmin(); renderNewsAdmin(); } }catch(e){} }
 async function loadUsers(){ try{ const r=await API.get('/api/users'); usersCache=r.users||[]; renderUsers(); }catch(e){} }
 function saveOrder(){ API.post('/api/reorder',{ids:STATE.autodj.tracks.map(t=>t.id)}); }
 function saveSettings(){ return API.post('/api/settings',{radio:STATE.radio,autodj:{mode:STATE.autodj.mode},ads:{everySongs:STATE.ads.everySongs},schedule:STATE.schedule,social:STATE.social}); }
@@ -887,6 +929,45 @@ function renderBanners(){
   const box=document.getElementById('sponsors'), list=document.getElementById('sponsorsList');
   if(spons.length){ box.classList.remove('hidden'); list.innerHTML=spons.map(b=>`${b.link?`<a href="${esc(b.link)}" target="_blank" rel="noopener">`:''}<img src="/img/${esc(b.id)}" alt="${esc(b.title||'')}">${b.link?'</a>':''}`).join(''); }
   else box.classList.add('hidden');
+}
+/* ---- redes sociais na home: Instagram (manual) + YouTube (automático) ---- */
+function ytDate(s){ try{ const d=new Date(s); if(isNaN(d)) return ''; return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'}); }catch(e){ return ''; } }
+function updateFeedsVisibility(){
+  const sec=document.getElementById('socialFeeds'); if(!sec) return;
+  const any=['ytCard','igCard'].some(id=>{ const el=document.getElementById(id); return el && !el.classList.contains('hidden'); });
+  sec.classList.toggle('hidden', !any);
+}
+function renderSocialFeeds(){
+  const igCard=document.getElementById('igCard'), igList=document.getElementById('igList'); if(!igList) return;
+  const ig=BANNERS.filter(b=>b.slot==='instagram').slice(0,3);
+  if(ig.length){
+    igList.innerHTML=ig.map(b=>`<a href="${esc(b.link||'#')}" ${b.link?'target="_blank" rel="noopener"':''} title="${esc(b.title||'')}"><img src="/img/${esc(b.id)}" alt="${esc(b.title||'post do Instagram')}" loading="lazy"></a>`).join('');
+    const prof=document.getElementById('igProfileLink'), url=(STATE.social&&STATE.social.instagram)||'';
+    if(prof){ if(url&&url!=='#'){ prof.href=url; prof.style.display=''; } else prof.style.display='none'; }
+    igCard.classList.remove('hidden');
+  } else igCard.classList.add('hidden');
+  updateFeedsVisibility();
+}
+async function renderYouTube(){
+  const card=document.getElementById('ytCard'); if(!card) return;
+  const url=(STATE.social&&STATE.social.youtube)||'';
+  if(!url||url==='#'){ card.classList.add('hidden'); updateFeedsVisibility(); return; }
+  try{
+    const d=await fetch('/api/youtube').then(r=>r.json());
+    const vids=(d&&d.videos)||[];
+    if(vids.length){
+      document.getElementById('ytList').innerHTML=vids.map(v=>`<a class="vidlink" href="${esc(v.url)}" target="_blank" rel="noopener"><img src="${esc(v.thumb)}" alt="" loading="lazy"><div style="min-width:0"><div class="vt">${esc(v.title)}</div><div class="vd">${ytDate(v.published)}</div></div></a>`).join('');
+      const cl=document.getElementById('ytChannelLink'); if(cl) cl.href=url;
+      card.classList.remove('hidden');
+    } else card.classList.add('hidden');
+  }catch(e){ card.classList.add('hidden'); }
+  updateFeedsVisibility();
+}
+function renderInstaAdmin(){ const el=document.getElementById('instaList'); if(!el) return;
+  const ig=BANNERS.filter(b=>b.slot==='instagram');
+  el.innerHTML=ig.map(b=>`<div class="listcard"><img class="bthumb" src="/img/${esc(b.id)}" alt="">
+    <div class="body"><div class="tt">${esc(b.title||'(sem legenda)')}</div><div class="ss">${esc(b.link||'sem link')}</div></div>
+    <button class="iconbtn del" data-delbanner="${esc(b.id)}" title="Remover">✕</button></div>`).join('') || '<p class="small">Nenhum post do Instagram ainda. Adicione até 3.</p>';
 }
 function renderEvents(){
   const sec=document.getElementById('eventsSec'), el=document.getElementById('eventsList');
@@ -941,7 +1022,7 @@ function renderNewsAdmin(){ const el=document.getElementById('newsAdminList'); i
 }
 /* ---- render admin (banners + eventos) ---- */
 function renderBannerAdmin(){ const el=document.getElementById('bannerList'); if(!el) return;
-  el.innerHTML=BANNERS.map(b=>`<div class="listcard"><img class="bthumb" src="/img/${esc(b.id)}" alt="">
+  el.innerHTML=BANNERS.filter(b=>b.slot!=='instagram').map(b=>`<div class="listcard"><img class="bthumb" src="/img/${esc(b.id)}" alt="">
     <div class="body"><div class="tt">${esc(b.title||'(sem nome)')}</div><div class="ss"><span class="slot-tag">${b.slot==='destaque'?'DESTAQUE':'PATROCINADOR'}</span> ${esc(b.link||'')}</div></div>
     <button class="iconbtn del" data-delbanner="${esc(b.id)}" title="Remover">✕</button></div>`).join('') || '<p class="small">Nenhum banner ainda.</p>';
 }
@@ -1368,7 +1449,7 @@ document.getElementById('saveBtn').onclick=async ()=>{
   STATE.stream.streamUrl=val('rStream'); STATE.stream.nowPlayingApi=val('rApi');
   STATE.social.instagram=val('sInsta')||(CLOUD?'':'#'); STATE.social.whatsapp=val('sZap')||(CLOUD?'':'#'); STATE.social.youtube=val('sYt')||(CLOUD?'':'#');
   if(CLOUD){ await saveSettings(); } else { save(); }
-  renderPublic();
+  renderPublic(); renderSocialFeeds(); renderYouTube();
   const f=document.getElementById('savedFlash'); f.classList.add('show'); setTimeout(()=>f.classList.remove('show'),1800);
 };
 document.getElementById('resetBtn').onclick=()=>{ if(CLOUD){ alert('No modo nuvem, remova itens individualmente.'); return; } STATE=structuredClone(DEFAULT_STATE); save(); renderAdmin(); renderPublic(); };
@@ -1418,6 +1499,16 @@ document.getElementById('upBanner').onclick=async ()=>{
   const fd=new FormData(); fd.append('file',f); fd.append('title',val('upBannerTitle')); fd.append('link',val('upBannerLink')); fd.append('slot',document.getElementById('upBannerSlot').value);
   const {ok,data}=await API.uploadTo('/api/banner',fd);
   if(ok){ msg.textContent='✓ Banner enviado!'; inp.value=''; document.getElementById('upBannerTitle').value=''; document.getElementById('upBannerLink').value=''; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
+  else msg.textContent='Erro: '+(data.error||'falha');
+};
+document.getElementById('upInsta').onclick=async ()=>{
+  const inp=document.getElementById('upInstaFile'); const f=inp.files[0]; const msg=document.getElementById('upInstaMsg');
+  if(!f){ msg.textContent='Escolha uma imagem.'; return; }
+  if(BANNERS.filter(b=>b.slot==='instagram').length>=3){ msg.textContent='Máximo de 3 posts. Remova um antes de adicionar outro.'; return; }
+  msg.textContent='Enviando…';
+  const fd=new FormData(); fd.append('file',f); fd.append('title',val('upInstaTitle')); fd.append('link',val('upInstaLink')); fd.append('slot','instagram');
+  const {ok,data}=await API.uploadTo('/api/banner',fd);
+  if(ok){ msg.textContent='✓ Post adicionado!'; inp.value=''; document.getElementById('upInstaTitle').value=''; document.getElementById('upInstaLink').value=''; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
   else msg.textContent='Erro: '+(data.error||'falha');
 };
 document.getElementById('addEvent').onclick=async ()=>{
@@ -1580,7 +1671,7 @@ function introLoop(){
   try{ const r=await fetch('/api/state'); if(r.ok) st=await r.json(); }catch(e){}
   if(st && st.cloud){
     CLOUD=true; document.body.classList.add('cloud');
-    hydrate(st); renderPublic(); renderBanners(); renderEvents();
+    hydrate(st); renderPublic(); renderBanners(); renderSocialFeeds(); renderYouTube(); renderEvents(); renderNews();
     if(TK) await loadUsers();
     cloudTick(false); cloudPollTimer=setInterval(()=>cloudTick(false),20000);
   } else {
