@@ -254,9 +254,14 @@ function b61Field(block, tag){
 }
 function b61Classify(title){
   const t = (title||"").toLowerCase();
-  if(t.startsWith("previsão do tempo") || t.startsWith("previsao do tempo")) return "tempo";
-  if(/(loteria|lotof[aá]cil|mega-?sena|quina|resultado da lot|timemania|dupla sena|dia de sorte|milion[aá]ria)/.test(t)) return "loteria";
-  return "noticia";
+  if(t.startsWith("previsão do tempo") || t.startsWith("previsao do tempo")) return { kind:"tempo" };
+  if(/(loteria|lotof[aá]cil|mega-?sena|quina|resultado da lot|timemania|dupla sena|dia de sorte|milion[aá]ria|federal \d)/.test(t))
+    return { kind:"news", cat:"Loteria", icon:"🎲" };
+  if(/(d[óo]lar|c[âa]mbio|euro|boi gordo|arroba|saca de|soja|milho|caf[ée]|cepea|ibovespa|a[çc][õo]es|infla[çc][ãa]o|juros|selic)/.test(t))
+    return { kind:"news", cat:"Economia", icon:"💰" };
+  if(t.includes("brasil antenado") || t.includes("parab[óo]lica") || /kit.*(tv digital|antena)/.test(t))
+    return { kind:"news", cat:"Brasil Antenado", icon:"📡" };
+  return { kind:"news", cat:"Notícias", icon:"📰" };
 }
 async function fetchBrasil61(){
   const xml = await robustText("https://brasil61.com/rss");
@@ -271,16 +276,17 @@ async function fetchBrasil61(){
     let img = (block.match(/<media:thumbnail[^>]*url="([^"]+)"/)||[])[1]
            || (block.match(/<media:content[^>]*url="([^"]+)"/)||[])[1]
            || (block.match(/<img[^>]+src="([^"]+)"/)||[])[1] || "";
-    const kind = b61Classify(title);
-    if(kind==="tempo"){
+    const cl = b61Classify(title);
+    if(cl.kind==="tempo"){
       if(weather.length<6){
         const reg = (title.match(/(Centro-Oeste|Sudeste|Nordeste|Norte|Sul)/)||[])[1] || "";
         weather.push({ title, link, date, region:reg });
       }
-    } else if(kind==="noticia"){
-      if(news.length<9) news.push({ title, link, date, img });
+    } else {
+      // tudo que não é previsão do tempo entra no Giro (mais recentes primeiro), com categoria
+      if(news.length<12) news.push({ title, link, date, img, cat:cl.cat, icon:cl.icon });
     }
-    if(news.length>=9 && weather.length>=6) break;
+    if(news.length>=12 && weather.length>=6) break;
   }
   return { news, weather };
 }
@@ -399,8 +405,9 @@ async function api(request, env, url){
   if(p==="/api/brasil61" && method==="GET"){
     const st = await getState(env);
     const c = st.b61cache || {};
-    // cache de 30 min → responde na hora
-    if(c.at && (Date.now()-c.at) < 30*60*1000 && (Array.isArray(c.news) || Array.isArray(c.weather))){
+    const forceFresh = url.searchParams.get("fresh")==="1";
+    // cache de 30 min → responde na hora (a menos que peça ?fresh=1)
+    if(!forceFresh && c.at && (Date.now()-c.at) < 30*60*1000 && (Array.isArray(c.news) || Array.isArray(c.weather))){
       return json({ news:c.news||[], weather:c.weather||[], cached:true });
     }
     const fresh = await fetchBrasil61();

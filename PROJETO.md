@@ -2,7 +2,7 @@
 
 > Documento vivo de contexto. Serve para **retomar o trabalho do zero** caso o chat feche
 > ou o PC desligue. Atualizar sempre que algo importante mudar.
-> Última atualização: **16/12/2026** — build atual **cloud-v30**.
+> Última atualização: **16/12/2026** — build atual **cloud-v31**.
 
 ---
 
@@ -107,10 +107,12 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
   para WebP no navegador antes do upload (economia de espaço no R2).
 - **Compartilhamento (Open Graph)**: capa `og-cover.png` (1200×630) aparece ao colar o link no
   WhatsApp/redes (`twitter:card = summary_large_image`).
-- **Giro de Notícias (Brasil 61)**: na home, bloco com 3 notícias por vez **rodando a cada 8s**, puxadas
-  do feed gratuito e de **livre reprodução** da agência Brasil 61 (RSS `https://brasil61.com/rss`).
-  O Worker busca, filtra (separa notícia × tempo × loteria) e guarda em **cache de 30 min**
-  (`settings` chave `b61cache`); o navegador só recebe um JSON leve. Crédito "Fonte: Brasil 61".
+- **Giro de Notícias (Brasil 61)**: na home, bloco com 3 notícias por vez **rodando a cada 8s** (até 12
+  no rodízio, mais recentes primeiro), puxadas do feed gratuito e de **livre reprodução** da agência
+  Brasil 61 (RSS `https://brasil61.com/rss`). Cada card ganha **selo de categoria**: 💰 Economia (dólar/
+  câmbio/indicadores), 🎲 Loteria, 📡 Brasil Antenado, 📰 Notícias. O Worker busca, classifica, separa
+  a previsão do tempo em bloco próprio e guarda em **cache de 30 min** (`settings` chave `b61cache`;
+  `?fresh=1` força atualização imediata); o navegador só recebe um JSON leve. Crédito "Fonte: Brasil 61".
   ⚠️ Só **texto/imagem** é livre; os **áudios** do Brasil 61 exigem cadastro (não usados).
 - **Previsão do Tempo (Brasil 61)**: bloco separado na home com a previsão por região (Sul, Sudeste,
   Centro-Oeste, Norte, Nordeste), do mesmo feed.
@@ -159,6 +161,8 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
   Brasil 61 (`/api/brasil61`, cache 30 min no Worker). Crédito "Fonte: Brasil 61".
 - **v30** — Previsão local do ouvinte no canto superior direito: cidade detectada pelo IP
   (Cloudflare geo) + Open-Meteo (temperatura/umidade/vento), endpoint `/api/weather`.
+- **v31** — Giro de Notícias por categoria: além de notícias, entram 💰 Economia (dólar), 🎲 Loteria
+  e 📡 Brasil Antenado, com selo por card, mais recentes primeiro (até 12 no rodízio).
 
 ## 10. Ideias / pendências abertas
 - **Domínio próprio** — adiado até ter receita (hoje o endereço é o `.workers.dev`). Quando for a hora:

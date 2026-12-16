@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v30 -->
+<!-- build: cloud-v31 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -368,7 +368,8 @@
   /* Giro de Notícias (Brasil 61) */
   .b61grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
   @media(max-width:720px){ .b61grid{grid-template-columns:1fr} }
-  .b61-item{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;background:var(--card);transition:.16s;opacity:0;animation:b61in .4s forwards}
+  .b61-item{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;background:var(--card);transition:.16s;opacity:0;animation:b61in .4s forwards}
+  .b61-item .b61-cat{position:absolute;top:9px;left:9px;background:rgba(18,53,36,.86);color:#eafff0;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;backdrop-filter:blur(2px)}
   @keyframes b61in{to{opacity:1}}
   .b61-item:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(18,53,36,.12)}
   .b61-item .b61-img{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--lime-soft)}
@@ -1131,6 +1132,7 @@ function paintB61(){ const grid=document.getElementById('b61News'); if(!grid||!B
   for(let i=0;i<Math.min(3,n);i++) pick.push(B61_NEWS[(start+i)%n]);
   grid.innerHTML=pick.map(it=>`<a class="b61-item" href="${esc(it.link)}" target="_blank" rel="noopener">
     ${it.img?`<img class="b61-img" src="${esc(it.img)}" alt="" loading="lazy">`:'<div class="b61-img"></div>'}
+    ${it.cat?`<span class="b61-cat">${it.icon||'📰'} ${esc(it.cat)}</span>`:''}
     <div class="b61-bd"><b>${esc(it.title)}</b><small>${b61Date(it.date)} · Brasil 61</small></div></a>`).join('');
 }
 async function renderB61(){
