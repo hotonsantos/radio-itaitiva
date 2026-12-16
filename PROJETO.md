@@ -1,0 +1,128 @@
+# 📻 Rádio Itaitiva — Contexto do Projeto
+
+> Documento vivo de contexto. Serve para **retomar o trabalho do zero** caso o chat feche
+> ou o PC desligue. Atualizar sempre que algo importante mudar.
+> Última atualização: **16/12/2026** — build atual **cloud-v23**.
+
+---
+
+## 1. O que é
+Site de **rádio online** da **Rádio Itaitiva**, com tema cítrico (verde-limão).
+Toca música 24h de forma **sincronizada ("ao vivo virtual")** direto no navegador do
+ouvinte — sem servidor de streaming externo — e tem um **painel Admin** completo para
+gerenciar músicas, propagandas, programação, notícias, eventos, banners e redes sociais.
+
+## 2. Onde está hospedado (contas e endereços)
+| Item | Valor |
+|---|---|
+| **Site no ar** | https://radio-itaitiva.ln-gestao.workers.dev |
+| **GitHub** | https://github.com/hotonsantos/radio-itaitiva (público) |
+| **Branch de trabalho** | `cloud` ⚠️ (NÃO é a `main`; a `main` está desatualizada) |
+| **Conta GitHub** | hotonsantos |
+| **Conta Cloudflare** | hotonsantos@gmail.com (wrangler logado via OAuth) |
+| **Account ID Cloudflare** | 568694e0daa6d3abf5f8790ce6606eb2 |
+| **Worker** | `radio-itaitiva` |
+| **D1 (banco)** | database_name `radio-itaitiva` · id `1fb9c386-5e4c-4840-a885-c4a5de2ef8a4` · binding `DB` |
+| **R2 (áudios/imagens)** | bucket `radio-itaitiva-audio` · binding `AUDIO` |
+| **Assets (site estático)** | binding `ASSETS` (serve a pasta `public/`) |
+
+> O nome técnico interno (D1/R2) contém "itaitiva"; isso é só identificador, ninguém vê.
+
+## 3. Estrutura dos arquivos
+```
+radio-itaitiva/
+├─ public/
+│  ├─ index.html   ← APP INTEIRO (HTML+CSS+JS num arquivo só, ~1800 linhas)
+│  └─ logo.png     ← logo da rádio
+├─ src/
+│  └─ worker.js    ← backend: API + D1 + R2 + serve o site (~490 linhas)
+├─ wrangler.jsonc  ← config do Worker (bindings)
+└─ PROJETO.md      ← este documento
+```
+- **Marcador de build:** comentário `<!-- build: cloud-vN -->` na **linha 2** do `index.html`.
+  Subir o N a cada deploy ajuda a confirmar que a versão nova foi publicada.
+- **Roteamento (SPA por hash):** `#admin`, `#creditos`, `#noticia=<id>`, `#prog=<id>` e
+  público (padrão).
+
+## 4. Como mexer e publicar (comandos)
+Rodar sempre de dentro de `C:/Users/hotim/radio-itaitiva`. Ambiente recomendado:
+```bash
+export WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true
+```
+| Ação | Comando |
+|---|---|
+| **Publicar (deploy)** | `npx --yes wrangler@4 deploy` |
+| **Conferir login** | `npx --yes wrangler@4 whoami` |
+| **Consultar/alterar banco** | `npx --yes wrangler@4 d1 execute radio-itaitiva --remote --command "SELECT ..."` (add `--json` para saída parseável) |
+| **Checar sintaxe do worker** | `node --check src/worker.js` |
+| **Salvar no Git** | `git add -A && git commit -m "..." && git push origin cloud` |
+
+Fluxo de uma mudança: editar `public/index.html` e/ou `src/worker.js` → `node --check` →
+subir o build marker → `wrangler deploy` → testar no navegador → `git push origin cloud`.
+
+## 5. Acesso ao Admin
+- URL: adicionar **`#admin`** no fim do endereço do site.
+- Usuários existentes: **`admin`** e **`itaitiva`** (ambos Administrador).
+- A **senha é de posse do dono** (não fica guardada neste documento por segurança — repo é público).
+- `admin` é conta protegida: ninguém pode excluí-la.
+- No Admin dá para: trocar a própria senha, cadastrar/editar usuários.
+
+## 6. Funcionalidades já construídas
+- **Player "ao vivo virtual"**: todas as faixas tocam em sequência sincronizada pelo relógio
+  (todo mundo ouve o mesmo ponto). Áudio real vem de `/audio/<id>` (R2).
+- **AutoDJ**: toca o acervo geral com **propaganda a cada N músicas**.
+- **Upload** (Admin): músicas e propagandas (vários arquivos de uma vez), com **status de
+  licença** por faixa (própria / CC / ECAD) para controle de direitos.
+- **Programação** (`#admin` → 🗓): criar programa com **horário, nome, locutor**; cada programa
+  abre **sua própria página** (`#prog=<id>`) onde se **sobem as músicas e propagandas DELE**
+  (coluna `program` na tabela — separado do acervo geral). Botão **"Entrar no ar agora"** troca
+  o AutoDJ pela sequência do programa (em loop); "Voltar ao AutoDJ" retoma.
+- **Notícias**: sistema de publicar matéria (foto, categoria, título, resumo, texto, autor,
+  data/hora). Categorias: Últimas, Ocorrências Policiais, Anhanguera, Esporte, Política,
+  Goiás e Região, Economia, Saúde, Mundo. Card na home abre página de leitura; editar/excluir no Admin.
+- **Eventos** e **Banners/propaganda visual** (slots: `destaque`, `patrocinador`, `instagram`).
+- **Intro (splash)**: abertura cítrica com limões/folhas caindo que seguem o mouse + botões
+  "Acessar a rádio" / "Entrar no site".
+- **YouTube (automático)**: card na home com os **3 últimos vídeos** do canal (@RadioItaitiva).
+  Endpoint `/api/youtube` com **cache de 30 min** e **proxy de reserva** (allorigins→rss2json),
+  porque o YouTube bloqueia IPs de servidor; nunca sobrescreve vídeos bons com vazio.
+- **Instagram (manual)**: em Admin → Redes sobe até 3 posts (imagem + link). Perfil: `radioitaitivafm`.
+- **Ouvintes reais**: contador "conectados agora" é **presença real** via heartbeat
+  (`/api/ping`, tabela `presence`), não mais número simulado. Conta abas abertas nos últimos 45s
+  e separa quem está de fato com o áudio tocando (`playing`).
+- **Página de créditos** das músicas (licenças/atribuições).
+
+## 7. Tabelas do banco (D1)
+`tracks` (id, kind[music/ad], title, artist, r2key, duration, ord, license, credit, **program**, created_at),
+`settings` (k,v — guarda o "state": rádio, autodj, ads, schedule, social, liveProgram, ytcache),
+`users` (u,h,role), `sessions` (token,u,expires), `banners`, `events`, `news`, `presence` (sid,at,playing).
+
+## 8. ⚠️ Incidentes e lições
+- **16/12/2026 — perda da tabela `tracks`**: durante testes, as 9 músicas sumiram do banco
+  (causa não 100% identificada; áudios no R2 continuaram intactos). **Recuperado** com
+  **D1 Time Travel** restaurando para `2026-12-16T18:00:00Z`.
+  - **D1 Time Travel**: mantém **30 dias** de histórico; `wrangler d1 time-travel info radio-itaitiva`
+    e `... restore radio-itaitiva --timestamp=<ISO>` (ou `--bookmark=<id>`).
+  - ⚠️ A restauração reverte o **banco INTEIRO** àquele ponto (perde o que mudou depois).
+  - Lição: antes de testes pesados, evitar operações que apaguem em massa; o restore salva.
+
+## 9. Histórico de versões recentes
+- **v21** — Página dedicada por programa (upload de músicas/propagandas próprias).
+- **v22** — Ouvintes reais (presença por heartbeat) no lugar do número simulado.
+- **v23** — Correção de corrida: ao entrar pela intro com o worker "frio", tocava o som de
+  demonstração sintetizado; agora sempre toca a **música real** sincronizada.
+
+## 10. Ideias / pendências abertas
+- (Opção) Rótulo mostrar **"ouvindo agora"** (só quem está com som tocando) em vez de "conectados".
+- Renomear programas de exemplo antigos ("Manhã Cítrica", "Tarde Verde", "Happy Hour FM")
+  para nomes reais — parte já feita pelo dono ("Raizes Sertanejas").
+- Instagram automático (via serviço tipo Behold) — hoje é manual, por escolha.
+- Direitos autorais: tarifas ECAD para rádio; fontes grátis liberadas (Pixabay, Biblioteca de
+  Áudio do YouTube, etc.). Faixas comerciais ficam marcadas como ECAD no campo de licença.
+
+---
+### Como retomar numa conversa nova
+1. Abrir a pasta `C:/Users/hotim/radio-itaitiva` e ler este `PROJETO.md`.
+2. `git pull origin cloud` para pegar a última versão.
+3. Conferir `npx --yes wrangler@4 whoami` (conta Cloudflare) e testar o site no ar.
+4. Seguir o fluxo da seção 4 para qualquer mudança.
