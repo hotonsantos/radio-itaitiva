@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v1 -->
+<!-- build: cloud-v2 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -659,12 +659,22 @@ function startSynth(){ stopSynth(); const tick=()=>{ const f=SCALE[(step*2)%SCAL
       o.connect(g); g.connect(master); o.start(); o.stop(audioCtx.currentTime+1); });
     step++; }; tick(); arpTimer=setInterval(tick,420); }
 function stopSynth(){clearInterval(arpTimer);}
-function setVolume(v){ if(master)master.gain.value=(v/100)*0.9; }
-
-function play(){ ensureCtx(); audioCtx.resume(); playing=true; body.classList.remove('paused'); setIcons(true);
-  if(CLOUD){ connectMedia(); cloudTick(true); } else { startSynth(); } loop(); }
+function setVolume(v){
+  if(CLOUD){ if(!player) player=document.getElementById('player'); player.volume=Math.max(0,Math.min(1,v/100)); }
+  else if(master){ master.gain.value=(v/100)*0.9; }
+}
+function play(){ playing=true; body.classList.remove('paused'); setIcons(true);
+  if(CLOUD){ if(!player) player=document.getElementById('player');
+    player.volume=Math.max(0,Math.min(1,(+document.getElementById('vol').value)/100));
+    cloudTick(true); cloudViz(); }
+  else { ensureCtx(); audioCtx.resume(); startSynth(); loop(); } }
 function pause(){ playing=false; body.classList.add('paused'); setIcons(false);
   if(CLOUD){ if(player) player.pause(); } else { stopSynth(); } }
+/* visualizador do modo nuvem (independente do Web Audio) */
+function cloudViz(){ if(!playing || !CLOUD) return; const on = player && !player.paused;
+  vizBars.forEach((b,i)=>{ b.style.height=(on? 16+Math.abs(Math.sin(Date.now()/130+i*0.5))*60+Math.random()*18 : 8)+'%'; });
+  mvizBars.forEach((b,i)=>{ b.style.height=(on? 18+Math.random()*70 : 10)+'%'; });
+  requestAnimationFrame(cloudViz); }
 function toggle(){ playing?pause():play(); }
 function setIcons(on){ const d=on?'M6 5h4v14H6zM14 5h4v14h-4z':'M8 5v14l11-7z';
   document.getElementById('playIcon').innerHTML='<path d="'+d+'"/>';
