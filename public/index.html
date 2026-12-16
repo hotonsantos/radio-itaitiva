@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v5 -->
+<!-- build: cloud-v6 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -153,6 +153,11 @@
   .saved-flash{color:var(--green-d);font-weight:700;font-size:14px;opacity:0;transition:.3s}
   .saved-flash.show{opacity:1}
   .small{font-size:12px;color:var(--txt-dim)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--navy);background:var(--lime-soft);border:1px solid var(--line);padding:4px 11px;border-radius:999px}
+  .credstats .chips{margin-bottom:2px}
+  .credcard{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;padding:11px 14px;margin-bottom:10px;background:#fff}
+  .credtt{font-weight:700;color:var(--navy);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   body:not(.cloud) .cloud-only{display:none!important}
   body.cloud .demo-only{display:none!important}
   .cloudbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--green-d);background:var(--lime-soft);border:1px solid var(--green);padding:4px 10px;border-radius:20px;margin-left:10px}
@@ -258,8 +263,24 @@
     <footer>
       <div class="socials" id="socials"></div>
       <span id="footName">Rádio Itaitiva</span> © 2026 — feito com 🍋 e hospedado no Cloudflare Pages.<br>
-      <span style="font-size:12px;opacity:.75">Painel do administrador em <a href="#admin">/#admin</a>.</span>
+      <span style="font-size:12px;opacity:.75"><a href="#creditos">Créditos &amp; Licenças musicais</a> · Painel do administrador em <a href="#admin">/#admin</a>.</span>
     </footer>
+  </div>
+
+  <!-- ================= CRÉDITOS / LICENÇAS ================= -->
+  <div id="creditosView" class="hidden">
+    <div style="max-width:860px;margin:0 auto;padding:28px 18px">
+      <a href="#" style="display:inline-flex;align-items:center;gap:6px;color:var(--green-d);font-weight:700;text-decoration:none;margin-bottom:18px">← Voltar à rádio</a>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+          <span class="logo-chip"><img src="logo.png" alt="Rádio Itaitiva" style="height:38px"></span>
+          <h1 class="sec" style="margin:0">Créditos &amp; Licenças</h1>
+        </div>
+        <p class="small">Transparência dos direitos das músicas tocadas na Rádio Itaitiva. As faixas sob Creative Commons e domínio público estão listadas abaixo com seus devidos créditos.</p>
+        <div id="credStats" class="credstats"></div>
+        <div id="creditosList" style="margin-top:18px"></div>
+      </div>
+    </div>
   </div>
 
   <!-- ================= PAINEL ADMIN ================= -->
@@ -318,6 +339,7 @@
               <button data-m="aleatorio">Aleatório</button>
             </div>
           </div>
+          <div id="autodjStats" class="credstats cloud-only" style="margin-bottom:12px"></div>
           <div id="trackList"></div>
           <div class="addrow demo-only">
             <input class="field" id="newTrackT" placeholder="Título da música">
@@ -750,6 +772,34 @@ function licBadge(lic){ const d=LIC_INFO[lic]||LIC_INFO.cc;
   return `<span class="small" style="padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;color:${d.color};background:${d.bg}">${d.label}</span>`; }
 function licOptions(sel){ return Object.entries(LIC_INFO).map(([k,d])=>
   `<option value="${k}" ${k===(sel||'cc')?'selected':''}>${d.label}</option>`).join(''); }
+function licCounts(){ const c={cc:0,dominio:0,propria:0,ecad:0};
+  STATE.autodj.tracks.forEach(t=>{ const k=LIC_INFO[t.license]?t.license:'cc'; c[k]++; }); return c; }
+function statChips(c){ const icon={cc:'🟢',dominio:'⚫',propria:'🔵',ecad:'🟠'};
+  return Object.entries(c).filter(([k,n])=>n>0).map(([k,n])=>
+    `<span class="chip">${icon[k]} ${n} ${LIC_INFO[k].label}</span>`).join(''); }
+function renderAutodjStats(){ const el=document.getElementById('autodjStats'); if(!el||!CLOUD) return;
+  const c=licCounts(); const total=STATE.autodj.tracks.length;
+  if(!total){ el.innerHTML=''; return; }
+  const alert = c.cc>0 ? `<div class="small" style="margin-top:6px;color:#B26A00">⚠️ ${c.cc} música(s) marcada(s) como "livre". Confirme que são mesmo CC — faixas comerciais devem ser marcadas como ECAD.</div>` : '';
+  el.innerHTML = `<div class="chips">${statChips(c)}</div>${alert}`;
+}
+function renderCreditos(){
+  const stats=document.getElementById('credStats'); const list=document.getElementById('creditosList');
+  if(!list) return;
+  const tracks = STATE.autodj.tracks||[];
+  if(!CLOUD || !tracks.length){
+    stats.innerHTML=''; list.innerHTML='<p class="small">A programação musical ainda está sendo preparada.</p>'; return;
+  }
+  const c=licCounts();
+  stats.innerHTML=`<div class="chips">${statChips(c)}</div>`;
+  const free = tracks.filter(t=>t.license==='cc'||t.license==='dominio'||t.license==='propria');
+  if(!free.length){ list.innerHTML='<p class="small">Nenhuma faixa de licença livre/própria cadastrada no momento.</p>'; return; }
+  list.innerHTML = free.map(t=>`<div class="credcard">
+      <div class="credtt">${esc(t.t)} ${licBadge(t.license)}</div>
+      ${t.a?`<div class="small">${esc(t.a)}</div>`:''}
+      <div class="small" style="margin-top:4px">${t.credit?('Crédito: '+esc(t.credit)):'<em>Crédito não informado</em>'}</div>
+    </div>`).join('');
+}
 
 function renderAdmin(){
   // AutoDJ
@@ -769,6 +819,7 @@ function renderAdmin(){
       <button class="iconbtn" data-down="${i}" title="Descer">↓</button>
       <button class="iconbtn del" data-deltrack="${i}" title="Remover">✕</button></div>`); });
   if(!STATE.autodj.tracks.length) tl.innerHTML='<p class="small">Nenhuma música. Adicione abaixo.</p>';
+  renderAutodjStats();
   // Ads
   document.getElementById('adEvery').value=STATE.ads.everySongs;
   const al=document.getElementById('adList'); al.innerHTML='';
@@ -800,9 +851,12 @@ function renderAdmin(){
 /* ---------- Roteamento de views ---------- */
 function route(){
   const admin = location.hash==='#admin';
-  document.getElementById('publicView').classList.toggle('hidden',admin);
+  const creditos = location.hash==='#creditos';
+  document.getElementById('publicView').classList.toggle('hidden',admin||creditos);
   document.getElementById('adminView').classList.toggle('hidden',!admin);
-  document.getElementById('sticky').classList.toggle('hidden',admin);
+  document.getElementById('creditosView').classList.toggle('hidden',!creditos);
+  document.getElementById('sticky').classList.toggle('hidden',admin||creditos);
+  if(creditos){ renderCreditos(); window.scrollTo(0,0); }
   if(admin){ const unlocked=!!currentUser();
     document.getElementById('gate').classList.toggle('hidden',unlocked);
     document.getElementById('adminBody').classList.toggle('hidden',!unlocked);
