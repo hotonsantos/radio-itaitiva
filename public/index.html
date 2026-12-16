@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v8 -->
+<!-- build: cloud-v9 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -181,6 +181,37 @@
   .nm-pad{padding:22px}
   .nm-pad h1{font-family:'Sora';font-size:22px;color:var(--navy);margin:8px 0 6px}
   .nm-body{color:#333;line-height:1.6;white-space:pre-wrap;margin-top:10px}
+  /* ---- Intro / splash ---- */
+  #intro{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(1200px 700px at 70% -10%,#1f2a4d 0%,#13142f 55%,#0c0d22 100%);
+    overflow:hidden;transition:opacity .7s ease,visibility .7s ease}
+  #intro.hide{opacity:0;visibility:hidden}
+  .intro-glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:floaty 9s ease-in-out infinite}
+  .intro-glow.g1{width:420px;height:420px;background:#6FB23A;top:-120px;left:-90px}
+  .intro-glow.g2{width:360px;height:360px;background:#9ED43F;bottom:-120px;right:-80px;animation-delay:-4s}
+  @keyframes floaty{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,40px) scale(1.12)}}
+  .intro-inner{position:relative;z-index:2;text-align:center;padding:24px;max-width:92vw}
+  .intro-logo img{width:min(440px,78vw);filter:drop-shadow(0 18px 40px rgba(0,0,0,.45));
+    animation:logoin 1.1s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes logoin{0%{opacity:0;transform:translateY(24px) scale(.82)}60%{opacity:1}100%{opacity:1;transform:translateY(0) scale(1)}}
+  .intro-eq{display:flex;gap:6px;justify-content:center;align-items:flex-end;height:42px;margin:22px 0 10px;
+    opacity:0;animation:fadein .6s ease .7s forwards}
+  .intro-eq span{width:7px;height:14px;border-radius:4px;background:linear-gradient(180deg,#9ED43F,#6FB23A);
+    animation:eq 1s ease-in-out infinite}
+  .intro-eq span:nth-child(1){animation-delay:-.9s}.intro-eq span:nth-child(2){animation-delay:-.7s}
+  .intro-eq span:nth-child(3){animation-delay:-.5s}.intro-eq span:nth-child(4){animation-delay:-.3s}
+  .intro-eq span:nth-child(5){animation-delay:-.6s}.intro-eq span:nth-child(6){animation-delay:-.2s}
+  .intro-eq span:nth-child(7){animation-delay:-.8s}
+  @keyframes eq{0%,100%{height:10px}50%{height:40px}}
+  @keyframes fadein{to{opacity:1}}
+  .intro-tag{color:#dfe7ff;font-weight:600;letter-spacing:.3px;font-size:15px;opacity:0;animation:fadein .6s ease 1s forwards}
+  .intro-btn{margin-top:26px;display:inline-flex;align-items:center;gap:9px;cursor:pointer;border:none;
+    font-family:'Sora';font-weight:700;font-size:16px;color:#13142f;padding:14px 34px;border-radius:999px;
+    background:linear-gradient(135deg,#9ED43F,#6FB23A);box-shadow:0 12px 30px rgba(111,178,58,.45);
+    opacity:0;animation:fadein .6s ease 1.25s forwards,pulse 2.4s ease-in-out 2s infinite}
+  .intro-btn:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(111,178,58,.6)}
+  @keyframes pulse{0%,100%{box-shadow:0 12px 30px rgba(111,178,58,.45)}50%{box-shadow:0 12px 44px rgba(158,212,63,.75)}}
+  @media(prefers-reduced-motion:reduce){.intro-logo img,.intro-eq,.intro-tag,.intro-btn,.intro-glow,.intro-eq span{animation:none;opacity:1}}
   body:not(.cloud) .cloud-only{display:none!important}
   body.cloud .demo-only{display:none!important}
   .cloudbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--green-d);background:var(--lime-soft);border:1px solid var(--green);padding:4px 10px;border-radius:20px;margin-left:10px}
@@ -217,6 +248,19 @@
 </style>
 </head>
 <body class="paused">
+
+<!-- ================= INTRO / SPLASH ================= -->
+<div id="intro">
+  <div class="intro-glow g1"></div>
+  <div class="intro-glow g2"></div>
+  <div class="intro-inner">
+    <div class="intro-logo"><img src="logo.png" alt="Rádio Itaitiva"></div>
+    <div class="intro-eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="intro-tag">Ao vivo • 24 horas no ar 🍋</div>
+    <button id="introBtn" class="intro-btn"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M8 5v14l11-7z"/></svg> Entrar na rádio</button>
+  </div>
+</div>
+
 <div class="wrap">
 
   <header>
@@ -312,11 +356,11 @@
     </div>
   </div>
 
-  <!-- Modal de leitura da notícia -->
-  <div id="newsModal" class="newsmodal hidden">
-    <div class="newsmodal-box">
-      <button id="newsModalClose" class="newsmodal-close" aria-label="Fechar">✕</button>
-      <div id="newsModalBody"></div>
+  <!-- ================= PÁGINA DE LEITURA DE NOTÍCIA ================= -->
+  <div id="noticiaView" class="hidden">
+    <div style="max-width:760px;margin:0 auto;padding:24px 18px">
+      <a href="#" style="display:inline-flex;align-items:center;gap:6px;color:var(--green-d);font-weight:700;text-decoration:none;margin-bottom:16px">← Voltar para a rádio</a>
+      <div id="noticiaBody"></div>
     </div>
   </div>
 
@@ -517,8 +561,9 @@
       <!-- NEWS -->
       <div class="panel cloud-only" data-panel="news">
         <div class="card">
-          <h2 class="sec">📰 Publicar notícia</h2>
+          <h2 class="sec" id="newsSecTitle">📰 Publicar notícia</h2>
           <p class="small">As notícias aparecem na seção "Notícias" da tela principal, com as abas de categoria.</p>
+          <div id="nwEditHint" class="hidden small" style="background:var(--lime-soft);border:1px solid var(--green);border-radius:8px;padding:8px 12px;margin-bottom:10px;color:var(--navy)">✏️ Você está <b>editando</b> uma notícia. Para trocar a foto, selecione uma nova (deixe vazio para manter a atual).</div>
           <div class="two">
             <div><span class="lbl">Categoria</span>
               <select class="field" id="nwCat">
@@ -539,7 +584,10 @@
           <span class="lbl">Texto completo</span><textarea class="field" id="nwBody" rows="6" placeholder="Escreva a matéria aqui…" style="resize:vertical"></textarea>
           <span class="lbl">Link externo (opcional)</span><input class="field" id="nwLink" placeholder="https:// (fonte ou matéria completa)" maxlength="400">
           <label style="display:flex;align-items:center;gap:8px;margin:10px 0;cursor:pointer"><input type="checkbox" id="nwFeatured"> <span class="small">Marcar como destaque</span></label>
-          <button class="btn" id="addNews" style="width:auto;padding:12px 24px">+ Publicar notícia</button>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button class="btn" id="addNews" style="width:auto;padding:12px 24px">+ Publicar notícia</button>
+            <button class="btn hidden" id="cancelNews" type="button" style="width:auto;padding:12px 20px;background:#fff;color:var(--navy);border:1px solid var(--line)">Cancelar edição</button>
+          </div>
           <div class="small" id="nwMsg"></div>
           <div id="newsAdminList" style="margin-top:18px"></div>
         </div>
@@ -620,7 +668,7 @@ function showErr(id,msg){ const e=document.getElementById(id); e.textContent=msg
 function hideErr(id){ const e=document.getElementById(id); if(e){e.style.display='none';} }
 
 /* ========================= MODO NUVEM (Cloudflare) ========================= */
-let CLOUD=false, TK=sessionStorage.getItem('itaitiva_token')||'', usersCache=[], BANNERS=[], EVENTS=[], NEWS=[], newsCat='all';
+let CLOUD=false, TK=sessionStorage.getItem('itaitiva_token')||'', usersCache=[], BANNERS=[], EVENTS=[], NEWS=[], newsCat='all', editingNewsId=null;
 const NEWS_CATS=[
   {k:'policial',label:'Ocorrências Policiais'},
   {k:'anhanguera',label:'Anhanguera'},
@@ -633,6 +681,9 @@ const NEWS_CATS=[
 ];
 const catLabel=k=>(NEWS_CATS.find(c=>c.k===k)||{label:'Notícia'}).label;
 function fmtDate(ts){ try{ return new Date(ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'}); }catch(e){ return ''; } }
+function fmtDateTime(ts){ try{ return new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'h'; }catch(e){ return ''; } }
+function newsMeta(n){ const by=n.author?('por '+esc(n.author)):''; const dt=fmtDateTime(n.created_at);
+  return [by, dt].filter(Boolean).join(' • '); }
 const jhead=()=>({'content-type':'application/json','Authorization':'Bearer '+TK});
 const API={
   state:()=>fetch('/api/state').then(r=>r.json()),
@@ -678,12 +729,9 @@ function renderEvents(){
 /* ---- notícias (público) ---- */
 function renderNews(){
   const sec=document.getElementById('newsSec'); if(!sec) return;
-  if(!NEWS.length){ sec.classList.add('hidden'); return; }
-  sec.classList.remove('hidden');
-  // barra de categorias — só mostra as que têm notícia
-  const present=new Set(NEWS.map(n=>n.category));
-  const cats=[{k:'all',label:'Últimas Notícias'}].concat(NEWS_CATS.filter(c=>present.has(c.k)));
-  if(newsCat!=='all' && !present.has(newsCat)) newsCat='all';
+  sec.classList.remove('hidden'); // seção e menus sempre visíveis
+  // barra de categorias — sempre mostra TODAS
+  const cats=[{k:'all',label:'Últimas Notícias'}].concat(NEWS_CATS);
   document.getElementById('newsNav').innerHTML=cats.map(c=>
     `<button data-newscat="${c.k}" class="${c.k===newsCat?'on':''}">${esc(c.label)}</button>`).join('');
   const list=(newsCat==='all')?NEWS:NEWS.filter(n=>n.category===newsCat);
@@ -694,30 +742,33 @@ function renderNews(){
         <span class="nc-cat">${esc(catLabel(n.category))}</span>
         <div class="nc-title">${esc(n.title)}</div>
         ${n.summary?`<div class="nc-sum">${esc(n.summary)}</div>`:''}
-        <div class="nc-date">${fmtDate(n.created_at)}</div>
+        <div class="nc-date">${newsMeta(n)}</div>
       </div>
-    </div>`).join('') || '<p class="small">Sem notícias nesta categoria.</p>';
+    </div>`).join('') || '<p class="small" style="grid-column:1/-1">Nenhuma notícia publicada nesta categoria ainda.</p>';
 }
-function openNews(id){
-  const n=NEWS.find(x=>x.id===id); if(!n) return;
-  document.getElementById('newsModalBody').innerHTML=`
-    ${n.img?`<img class="nm-img" src="/${esc(n.img)}" alt="${esc(n.title)}">`:''}
-    <div class="nm-pad">
-      <span class="nc-cat">${esc(catLabel(n.category))}</span>
-      <h1>${esc(n.title)}</h1>
-      <div class="nc-date">${fmtDate(n.created_at)}</div>
-      ${n.summary?`<p class="nc-sum" style="font-size:14px;margin-top:10px">${esc(n.summary)}</p>`:''}
-      ${n.body?`<div class="nm-body">${esc(n.body)}</div>`:''}
-      ${n.link?`<p style="margin-top:16px"><a href="${esc(n.link)}" target="_blank" rel="noopener" style="color:var(--green-d);font-weight:700">Ler matéria completa / fonte →</a></p>`:''}
-    </div>`;
-  document.getElementById('newsModal').classList.remove('hidden');
+function renderNoticia(){
+  const id=(location.hash.split('=')[1]||'');
+  const el=document.getElementById('noticiaBody'); if(!el) return;
+  const n=NEWS.find(x=>x.id===id);
+  if(!n){ el.innerHTML='<div class="card"><p class="small">Notícia não encontrada ou removida.</p></div>'; return; }
+  el.innerHTML=`<article class="card" style="overflow:hidden;padding:0">
+      ${n.img?`<img class="nm-img" src="/${esc(n.img)}" alt="${esc(n.title)}">`:''}
+      <div class="nm-pad">
+        <span class="nc-cat">${esc(catLabel(n.category))}</span>
+        <h1>${esc(n.title)}</h1>
+        <div class="nc-date" style="margin-top:4px">Publicado ${newsMeta(n)}</div>
+        ${n.summary?`<p style="font-size:15px;font-weight:600;color:var(--navy);margin-top:12px">${esc(n.summary)}</p>`:''}
+        ${n.body?`<div class="nm-body">${esc(n.body)}</div>`:''}
+        ${n.link?`<p style="margin-top:18px"><a href="${esc(n.link)}" target="_blank" rel="noopener" style="color:var(--green-d);font-weight:700">Ler matéria completa / fonte →</a></p>`:''}
+      </div>
+    </article>`;
 }
-function closeNews(){ document.getElementById('newsModal').classList.add('hidden'); }
 function renderNewsAdmin(){ const el=document.getElementById('newsAdminList'); if(!el) return;
   el.innerHTML=NEWS.map(n=>`<div class="listcard">
       ${n.img?`<img class="bthumb" src="/${esc(n.img)}" alt="">`:'<div class="num">📰</div>'}
-      <div class="body"><div class="tt">${esc(n.title)}</div><div class="ss"><span class="slot-tag">${esc(catLabel(n.category))}</span> ${fmtDate(n.created_at)}${n.featured?' • ⭐ destaque':''}</div></div>
-      <button class="iconbtn del" data-delnews="${esc(n.id)}" title="Remover">✕</button></div>`).join('') || '<p class="small">Nenhuma notícia publicada ainda.</p>';
+      <div class="body"><div class="tt">${esc(n.title)}</div><div class="ss"><span class="slot-tag">${esc(catLabel(n.category))}</span> ${newsMeta(n)}${n.featured?' • ⭐ destaque':''}</div></div>
+      <button class="iconbtn" data-editnews="${esc(n.id)}" title="Editar">✎</button>
+      <button class="iconbtn del" data-delnews="${esc(n.id)}" title="Excluir">✕</button></div>`).join('') || '<p class="small">Nenhuma notícia publicada ainda.</p>';
 }
 /* ---- render admin (banners + eventos) ---- */
 function renderBannerAdmin(){ const el=document.getElementById('bannerList'); if(!el) return;
@@ -890,10 +941,8 @@ function renderPublic(){
 /* ---------- Notícias: cliques (view pública) ---------- */
 document.addEventListener('click',e=>{
   const nc=e.target.closest('[data-newscat]'); if(nc){ newsCat=nc.dataset.newscat; renderNews(); return; }
-  const op=e.target.closest('[data-opennews]'); if(op){ openNews(op.dataset.opennews); return; }
-  if(e.target.id==='newsModalClose' || e.target.id==='newsModal'){ closeNews(); }
+  const op=e.target.closest('[data-opennews]'); if(op){ location.hash='#noticia='+op.dataset.opennews; return; }
 });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeNews(); });
 
 /* ---------- ADMIN ---------- */
 const LIC_INFO = {
@@ -986,11 +1035,14 @@ function renderAdmin(){
 function route(){
   const admin = location.hash==='#admin';
   const creditos = location.hash==='#creditos';
-  document.getElementById('publicView').classList.toggle('hidden',admin||creditos);
+  const noticia = location.hash.startsWith('#noticia=');
+  document.getElementById('publicView').classList.toggle('hidden',admin||creditos||noticia);
   document.getElementById('adminView').classList.toggle('hidden',!admin);
   document.getElementById('creditosView').classList.toggle('hidden',!creditos);
-  document.getElementById('sticky').classList.toggle('hidden',admin||creditos);
+  document.getElementById('noticiaView').classList.toggle('hidden',!noticia);
+  document.getElementById('sticky').classList.toggle('hidden',admin||creditos||noticia);
   if(creditos){ renderCreditos(); window.scrollTo(0,0); }
+  if(noticia){ renderNoticia(); window.scrollTo(0,0); }
   if(admin){ const unlocked=!!currentUser();
     document.getElementById('gate').classList.toggle('hidden',unlocked);
     document.getElementById('adminBody').classList.toggle('hidden',!unlocked);
@@ -1099,7 +1151,8 @@ document.getElementById('adminBody').addEventListener('click',async e=>{
   if(d.deluser!==undefined){ if(CLOUD){ if(decodeURIComponent(d.deluser).toLowerCase()==='admin') return; await API.del('/api/users/'+d.deluser); await loadUsers(); } else { if(AUTH.users[+d.deluser] && (AUTH.users[+d.deluser].u||'').toLowerCase()==='admin') return; if(AUTH.users.length>1){ AUTH.users.splice(+d.deluser,1); saveAuth(); renderUsers(); } } }
   if(d.delbanner!==undefined){ await API.del('/api/banner/'+d.delbanner); await reloadState(); }
   if(d.delevent!==undefined){ await API.del('/api/event/'+d.delevent); await reloadState(); }
-  if(d.delnews!==undefined){ await API.del('/api/news/'+d.delnews); await reloadState(); }
+  if(d.delnews!==undefined){ if(confirm('Excluir esta notícia?')){ await API.del('/api/news/'+d.delnews); if(editingNewsId===d.delnews) cancelNewsEdit(); await reloadState(); } }
+  if(d.editnews!==undefined){ startNewsEdit(d.editnews); }
   if(d.edituser!==undefined){ const ed=document.getElementById('ued-'+d.edituser); if(ed) ed.classList.toggle('hidden'); }
   if(d.saveuser!==undefined){ const i=d.saveuser;
     const role=document.querySelector(`[data-erole="${i}"]`)?.value;
@@ -1180,10 +1233,37 @@ document.getElementById('addEvent').onclick=async ()=>{
   if(ok){ ['evTitle','evWhen','evPlace','evDescr'].forEach(i=>document.getElementById(i).value=''); msg.textContent='✓ Evento adicionado!'; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
   else msg.textContent='Erro: '+(data.error||'falha');
 };
+function startNewsEdit(id){
+  const n=NEWS.find(x=>x.id===id); if(!n) return;
+  editingNewsId=id;
+  document.getElementById('nwCat').value=n.category;
+  document.getElementById('nwTitle').value=n.title||'';
+  document.getElementById('nwSummary').value=n.summary||'';
+  document.getElementById('nwBody').value=n.body||'';
+  document.getElementById('nwLink').value=n.link||'';
+  document.getElementById('nwFeatured').checked=!!n.featured;
+  document.getElementById('nwFile').value='';
+  document.getElementById('addNews').textContent='💾 Salvar alterações';
+  document.getElementById('cancelNews').classList.remove('hidden');
+  document.getElementById('nwEditHint').classList.remove('hidden');
+  document.querySelector('#newsSecTitle').textContent='✏️ Editando notícia';
+  document.querySelector('.panel[data-panel="news"]').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function cancelNewsEdit(){
+  editingNewsId=null;
+  ['nwTitle','nwSummary','nwBody','nwLink','nwFile'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('nwFeatured').checked=false; document.getElementById('nwCat').selectedIndex=0;
+  document.getElementById('addNews').textContent='+ Publicar notícia';
+  document.getElementById('cancelNews').classList.add('hidden');
+  document.getElementById('nwEditHint').classList.add('hidden');
+  document.querySelector('#newsSecTitle').textContent='📰 Publicar notícia';
+  const msg=document.getElementById('nwMsg'); if(msg) msg.textContent='';
+}
+document.getElementById('cancelNews').onclick=cancelNewsEdit;
 document.getElementById('addNews').onclick=async ()=>{
   const msg=document.getElementById('nwMsg'); const title=val('nwTitle');
   if(!title){ msg.style.color='#c0392b'; msg.textContent='Informe o título.'; return; }
-  msg.style.color=''; msg.textContent='Publicando…';
+  msg.style.color=''; msg.textContent=editingNewsId?'Salvando…':'Publicando…';
   const fd=new FormData();
   fd.append('category',document.getElementById('nwCat').value);
   fd.append('title',title);
@@ -1192,10 +1272,12 @@ document.getElementById('addNews').onclick=async ()=>{
   fd.append('link',val('nwLink'));
   fd.append('featured',document.getElementById('nwFeatured').checked?'1':'0');
   const f=document.getElementById('nwFile').files[0]; if(f) fd.append('file',f);
-  const {ok,data}=await API.uploadTo('/api/news',fd);
-  if(ok){ ['nwTitle','nwSummary','nwBody','nwLink','nwFile'].forEach(i=>document.getElementById(i).value=''); document.getElementById('nwFeatured').checked=false;
-    msg.style.color='var(--green-d)'; msg.textContent='✓ Notícia publicada!'; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
-  else { msg.style.color='#c0392b'; msg.textContent='Erro: '+(data.error||'falha'); }
+  let res;
+  if(editingNewsId){ fd.append('id',editingNewsId); res=await API.uploadTo('/api/news-update',fd); }
+  else { res=await API.uploadTo('/api/news',fd); }
+  if(res.ok){ const wasEdit=!!editingNewsId; cancelNewsEdit();
+    msg.style.color='var(--green-d)'; msg.textContent=wasEdit?'✓ Alterações salvas!':'✓ Notícia publicada!'; await reloadState(); setTimeout(()=>msg.textContent='',2500); }
+  else { msg.style.color='#c0392b'; msg.textContent='Erro: '+(res.data.error||'falha'); }
 };
 
 /* ---------- Eventos player ---------- */
@@ -1210,6 +1292,21 @@ document.getElementById('reqForm').onsubmit=e=>{ e.preventDefault();
   setTimeout(()=>document.getElementById('reqOk').style.display='none',4000); };
 
 /* ---------- Boot ---------- */
+/* ---------- Intro / splash ---------- */
+function dismissIntro(startAudio){
+  const intro=document.getElementById('intro'); if(!intro) return;
+  intro.classList.add('hide');
+  setTimeout(()=>{ intro.style.display='none'; },750);
+  if(startAudio){ try{ if(!playing) toggle(); }catch(e){} }
+}
+(function initIntro(){
+  const intro=document.getElementById('intro'); if(!intro) return;
+  // deep link (admin, notícia, créditos) entra direto, sem intro
+  if(location.hash && location.hash!=='#'){ intro.style.display='none'; return; }
+  const btn=document.getElementById('introBtn');
+  if(btn) btn.onclick=()=>dismissIntro(true);
+})();
+
 (async function boot(){
   let st=null;
   try{ const r=await fetch('/api/state'); if(r.ok) st=await r.json(); }catch(e){}
