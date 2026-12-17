@@ -14,7 +14,19 @@ const DEFAULT_STATE = {
     { time:"22h", show:"Night Lounge", host:"AutoDJ", live:false },
   ],
   social:  { instagram:"", whatsapp:"", youtube:"" },
+  chat:    { on:true },
 };
+
+// filtro simples de palavrões (pt-br) — mascara com asteriscos, não bloqueia a mensagem
+const BAD_WORDS = ["porra","caralho","buceta","cacete","merda","foder","fodase","foda-se","puta","putaria","puto","viado","viadinho","cuzão","cuzao","arrombado","corno","desgraça","desgraçado","piranha","vagabunda","vagabundo","otário","otario","babaca","escroto","fdp","vsf","pqp","krl","arromba","xoxota","rola","pau no cu","vai se fuder","vai tomar no"];
+function maskBad(text){
+  let t = text;
+  for(const w of BAD_WORDS){
+    const re = new RegExp(w.replace(/[.*+?^${}()|[\]\\-]/g,"\\$&"), "gi");
+    t = t.replace(re, m => m[0] + "*".repeat(Math.max(1, m.length-1)));
+  }
+  return t;
+}
 
 // ---------- utilitários ----------
 const json = (data, status=200, headers={}) =>
@@ -47,6 +59,7 @@ async function ensureInit(env){
     await env.DB.exec("CREATE TABLE IF NOT EXISTS news (id TEXT PRIMARY KEY, category TEXT NOT NULL DEFAULT 'mundo', title TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', img TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', featured INTEGER NOT NULL DEFAULT 0, author TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS presence (sid TEXT PRIMARY KEY, at INTEGER NOT NULL, playing INTEGER NOT NULL DEFAULT 0)");
     await env.DB.exec("CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', msg TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
+    await env.DB.exec("CREATE TABLE IF NOT EXISTS chat (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
     try { await env.DB.exec("ALTER TABLE news ADD COLUMN author TEXT NOT NULL DEFAULT ''"); } catch(e){ /* coluna já existe */ }
     try { await env.DB.exec("ALTER TABLE requests ADD COLUMN city TEXT NOT NULL DEFAULT ''"); } catch(e){ /* já existe */ }
     try { await env.DB.exec("ALTER TABLE banners ADD COLUMN views INTEGER NOT NULL DEFAULT 0"); } catch(e){ /* já existe */ }
@@ -378,6 +391,41 @@ async function api(request, env, url){
       .bind(uid(), name, city, msg, Date.now()).run();
     return json({ ok:true });
   }
+  if(p==="/api/chat" && method==="GET"){
+    // bate-papo público: últimas mensagens em ordem cronológica
+    const st = await getState(env);
+    const on = !(st.chat && st.chat.on===false);
+    let rows=[];
+    try{ rows = (await env.DB.prepare("SELECT id,name,text,created_at FROM chat ORDER BY created_at DESC LIMIT 60").all()).results || []; }catch(e){}
+    rows.reverse();
+    return json({ on, messages: rows });
+  }
+  if(p==="/api/chat" && method==="POST"){
+    const st = await getState(env);
+    if(st.chat && st.chat.on===false) return json({ error:"O bate-papo está fechado no momento." }, 403);
+    const b = await request.json().catch(()=>({}));
+    let name = (b.name||"").toString().trim().replace(/\s+/g," ").slice(0,24);
+    let text = (b.text||"").toString().trim().replace(/\s+/g," ").slice(0,240);
+    if(!text) return json({ error:"Escreva uma mensagem." }, 400);
+    if(!name) name = "Ouvinte";
+    const ip = (request.headers.get("CF-Connecting-IP")||"0").slice(0,64);
+    const now = Date.now();
+    // anti-flood por IP: no mínimo 3s entre mensagens e no máx. 10 por minuto
+    try{
+      const last = await env.DB.prepare("SELECT created_at FROM chat WHERE ip=? ORDER BY created_at DESC LIMIT 1").bind(ip).first();
+      if(last && (now - last.created_at) < 3000) return json({ error:"Calma! Espere alguns segundos antes de mandar outra." }, 429);
+      const cnt = await env.DB.prepare("SELECT COUNT(*) n FROM chat WHERE ip=? AND created_at > ?").bind(ip, now-60000).first();
+      if(cnt && cnt.n >= 10) return json({ error:"Você mandou muitas mensagens seguidas. Aguarde um minuto." }, 429);
+    }catch(e){}
+    name = maskBad(name); text = maskBad(text);
+    await env.DB.prepare("INSERT INTO chat (id,name,text,ip,created_at) VALUES (?,?,?,?,?)")
+      .bind(uid(), name, text, ip, now).run();
+    // mantém a tabela enxuta: apaga o que passar das 400 mais recentes (de vez em quando)
+    try{ if(Math.random() < 0.1){
+      await env.DB.prepare("DELETE FROM chat WHERE id NOT IN (SELECT id FROM chat ORDER BY created_at DESC LIMIT 400)").run();
+    } }catch(e){}
+    return json({ ok:true });
+  }
   if(p==="/api/youtube" && method==="GET"){
     const st = await getState(env);
     const srcRaw = (st.social && st.social.youtube) ? st.social.youtube : "";
@@ -613,6 +661,27 @@ async function api(request, env, url){
   }
   if(p.startsWith("/api/request/") && method==="DELETE"){
     await env.DB.prepare("DELETE FROM requests WHERE id=?").bind(p.slice("/api/request/".length)).run();
+    return json({ ok:true });
+  }
+  // --- bate-papo (moderação) ---
+  if(p==="/api/chat/admin" && method==="GET"){
+    const st = await getState(env);
+    const on = !(st.chat && st.chat.on===false);
+    const rows = (await env.DB.prepare("SELECT id,name,text,ip,created_at FROM chat ORDER BY created_at DESC LIMIT 200").all()).results || [];
+    return json({ on, messages: rows });
+  }
+  if(p==="/api/chat/toggle" && method==="POST"){
+    const b = await request.json().catch(()=>({}));
+    const st = await getState(env);
+    await setState(env, { ...st, chat: { ...(st.chat||{}), on: !!b.on } });
+    return json({ ok:true, on: !!b.on });
+  }
+  if(p==="/api/chat/clear" && method==="POST"){
+    await env.DB.prepare("DELETE FROM chat").run();
+    return json({ ok:true });
+  }
+  if(p.startsWith("/api/chat/") && method==="DELETE"){
+    await env.DB.prepare("DELETE FROM chat WHERE id=?").bind(p.slice("/api/chat/".length)).run();
     return json({ ok:true });
   }
   // --- notícias ---

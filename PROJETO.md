@@ -2,7 +2,7 @@
 
 > Documento vivo de contexto. Serve para **retomar o trabalho do zero** caso o chat feche
 > ou o PC desligue. Atualizar sempre que algo importante mudar.
-> Última atualização: **16/12/2026** — build atual **cloud-v32**.
+> Última atualização: **16/12/2026** — build atual **cloud-v36**.
 
 ---
 
@@ -167,6 +167,15 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
   do navegador (`navigator.geolocation`), salva lat/lon em `localStorage` (`wxgeo`) e passa para
   `/api/weather?lat=&lon=` — mostra "📍 Minha localização". Clicar de novo volta ao automático (IP).
   Sem permissão/suporte o clima segue pela região detectada no IP, como antes.
+- **v33** — Barra de categorias de notícias (`.topnews-nav`) passou de rolagem horizontal
+  (`overflow-x:auto`) para quebra em linhas (`flex-wrap:wrap`); no celular os botões esticam.
+- **v34–v36** — Bate-papo ao vivo dos ouvintes (💬) com moderação:
+  - Tabela D1 `chat (id,name,text,ip,created_at)`; estado `chat:{on:true}` em `settings/state`.
+  - Público: `GET /api/chat` (últimas 60, + `on`) e `POST /api/chat` (nome≤24, texto≤240).
+    Anti-flood por IP (mín. 3s entre msgs, máx. 10/min) e filtro de palavrões (`maskBad`, mascara com ***).
+    Mantém só as 400 mais recentes. Seção `#chatSec` na home, atualiza sozinha a cada 5s.
+  - Admin (aba 💬 Bate-papo): `GET /api/chat/admin` (com IP), `DELETE /api/chat/:id`,
+    `POST /api/chat/clear`, `POST /api/chat/toggle` (abre/fecha). v35=ajuste layout send-row; v36=botões admin.
 
 ## 10. Ideias / pendências abertas
 - **Domínio próprio** — adiado até ter receita (hoje o endereço é o `.workers.dev`). Quando for a hora:
