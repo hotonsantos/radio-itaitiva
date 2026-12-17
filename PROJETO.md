@@ -2,7 +2,7 @@
 
 > Documento vivo de contexto. Serve para **retomar o trabalho do zero** caso o chat feche
 > ou o PC desligue. Atualizar sempre que algo importante mudar.
-> Última atualização: **16/12/2026** — build atual **cloud-v36**.
+> Última atualização: **16/12/2026** — build atual **cloud-v37**.
 
 ---
 

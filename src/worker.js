@@ -14,7 +14,7 @@ const DEFAULT_STATE = {
     { time:"22h", show:"Night Lounge", host:"AutoDJ", live:false },
   ],
   social:  { instagram:"", whatsapp:"", youtube:"" },
-  chat:    { on:true },
+  chat:    { on:false },
 };
 
 // filtro simples de palavrões (pt-br) — mascara com asteriscos, não bloqueia a mensagem

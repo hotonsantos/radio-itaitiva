@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v36 -->
+<!-- build: cloud-v37 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -203,6 +203,8 @@
     .topnews-nav{gap:7px}.topnews-nav button{font-size:12.5px;padding:7px 13px;flex:1 1 auto;text-align:center;min-width:88px}}
   /* bate-papo */
   .chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .chat-live{flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.5px;color:#fff;background:#c0392b;border-radius:999px;padding:4px 11px;animation:chatPulse 1.8s ease-in-out infinite}
+  @keyframes chatPulse{0%,100%{opacity:1}50%{opacity:.55}}
   .chat-box{display:flex;flex-direction:column;gap:9px;height:300px;overflow-y:auto;padding:4px 6px 4px 2px;scrollbar-width:thin}
   .chat-box::-webkit-scrollbar{width:7px}.chat-box::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
   .chat-msg{display:flex;flex-direction:column;gap:2px;max-width:85%;align-self:flex-start;background:var(--lime-soft);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:8px 12px}
@@ -585,12 +587,12 @@
       <div class="card" id="historico"><h2 class="sec">Tocadas recentemente</h2><div id="history"></div></div>
     </section>
 
-    <section id="chatSec" class="card" style="margin-top:20px">
+    <section id="chatSec" class="card hidden" style="margin-top:20px">
       <div class="chat-head">
-        <h2 class="sec" style="margin:0">💬 Bate-papo da galera <span id="chatHint" class="small" style="font-weight:600;color:var(--txt-dim)"></span></h2>
+        <h2 class="sec" style="margin:0">💬 Bate-papo ao vivo <span id="chatHint" class="small" style="font-weight:600;color:var(--txt-dim)"></span></h2>
+        <span class="chat-live">● AO VIVO</span>
       </div>
       <div id="chatBox" class="chat-box"></div>
-      <div id="chatClosed" class="chat-closed hidden">O bate-papo está fechado no momento. Volte mais tarde! 🍋</div>
       <form id="chatForm" class="chat-form">
         <input class="field chat-name" id="chatName" placeholder="Seu nome" maxlength="24" autocomplete="off">
         <div class="chat-send-row">
@@ -957,7 +959,7 @@
               <button class="btn ghost" id="chatClear" style="width:auto;color:#c0392b">🧹 Limpar tudo</button>
             </div>
           </div>
-          <p class="small" style="margin:6px 0 14px">Mensagens dos ouvintes em tempo real. Palavrões já saem filtrados; aqui você remove o que não respeitar a galera ou fecha o chat quando precisar. <span id="chatModStatus" style="font-weight:700"></span></p>
+          <p class="small" style="margin:6px 0 14px">O bate-papo só aparece na home quando você clica em <b>▶ Abrir chat</b> — use quando quiser conversar ao vivo com os ouvintes. Palavrões já saem filtrados e você pode remover o que não respeitar a galera. <span id="chatModStatus" style="font-weight:700"></span></p>
           <div id="chatModList"></div>
         </div>
       </div>
@@ -2107,12 +2109,14 @@ document.getElementById('reqWhats').onclick=()=>{ const d=zapDigits(); if(!d) re
 let CHAT_LAST=0, chatTimer=null, chatOn=true;
 function chatTime(ts){ try{ return new Date(ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 function renderChat(data){
-  const box=document.getElementById('chatBox'), closed=document.getElementById('chatClosed'),
+  const sec=document.getElementById('chatSec'), box=document.getElementById('chatBox'),
         form=document.getElementById('chatForm'), hint=document.getElementById('chatHint');
-  if(!box) return;
+  if(!box||!sec) return;
   chatOn = !(data && data.on===false);
-  if(closed) closed.classList.toggle('hidden', chatOn);
-  if(form) form.classList.toggle('hidden', !chatOn);
+  // chat fechado → a seção some da home (o admin abre quando quer falar com os ouvintes)
+  sec.classList.toggle('hidden', !chatOn);
+  if(!chatOn) return;
+  if(form) form.classList.remove('hidden');
   const msgs=(data&&data.messages)||[];
   if(hint) hint.textContent = chatOn ? (msgs.length?('• '+msgs.length+' mensagens'):'• seja o primeiro a falar') : '• fechado';
   if(!msgs.length){ box.innerHTML='<div class="chat-empty">Nenhuma mensagem ainda. Mande um alô pra galera! 👋</div>'; return; }
