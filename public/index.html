@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build: cloud-v31 -->
+<!-- build: cloud-v32 -->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -390,7 +390,10 @@
   .wx-chip b{color:var(--navy);font-size:15px;font-weight:800}
   .wx-chip .wx-pl{color:var(--green-d);font-weight:700;font-size:12.5px}
   .wx-chip .wx-meta{color:var(--txt-dim);font-size:11.5px;font-weight:600;border-left:1px solid var(--line);padding-left:9px}
-  @media(max-width:560px){ .wx-strip{justify-content:center;padding-top:6px} .wx-chip .wx-meta{display:none} }
+  .wx-geo{display:inline-flex;align-items:center;gap:5px;cursor:pointer;background:transparent;border:1px dashed var(--line);color:var(--green-d);font-size:11px;font-weight:700;border-radius:999px;padding:5px 11px;transition:.16s;white-space:nowrap}
+  .wx-geo:hover{background:var(--lime-soft);border-style:solid}
+  .wx-geo.on{background:var(--green-d);border-color:var(--green-d);color:#eafff0;border-style:solid}
+  @media(max-width:560px){ .wx-strip{justify-content:center;padding-top:6px;flex-wrap:wrap} .wx-chip .wx-meta{display:none} }
   /* volume no player do rodapé */
   .sticky .svol{display:flex;align-items:center;gap:8px;flex:0 0 auto;color:var(--navy)}
   .sticky .svol svg{width:20px;height:20px;cursor:pointer;flex:0 0 auto}
@@ -520,6 +523,7 @@
   </header>
   <div class="wx-strip">
     <a id="wxChip" class="wx-chip hidden" href="https://brasil61.com/noticias/tempo" target="_blank" rel="noopener"></a>
+    <button id="wxGeo" class="wx-geo hidden" type="button" title="Usar minha localização exata">📍 usar minha localização exata</button>
   </div>
 
   <!-- ================= VISÃO PÚBLICA ================= -->
@@ -1155,17 +1159,38 @@ async function renderB61(){
   }catch(e){ sec.classList.add('hidden'); if(tsec) tsec.classList.add('hidden'); }
 }
 /* ---- Previsão local do ouvinte (geolocalização automática + Open-Meteo) ---- */
+function wxGeoSaved(){ try{ const v=JSON.parse(localStorage.getItem('wxgeo')||'null'); return (v&&v.lat!=null&&v.lon!=null)?v:null; }catch(e){ return null; } }
 async function loadWeather(){
   const chip=document.getElementById('wxChip'); if(!chip) return;
+  const geo=wxGeoSaved();
   try{
-    const d=await fetch('/api/weather').then(r=>r.json());
+    const u = geo ? ('/api/weather?lat='+encodeURIComponent(geo.lat)+'&lon='+encodeURIComponent(geo.lon)) : '/api/weather';
+    const d=await fetch(u).then(r=>r.json());
     if(!d||!d.ok||d.temp==null){ chip.classList.add('hidden'); return; }
+    const place = d.city || (geo?'Minha localização':'');
     chip.innerHTML=`<span class="wx-ic">${d.icon||'🌡️'}</span><b>${d.temp}°C</b>`+
-      `${d.city?`<span class="wx-pl">${esc(d.city)}</span>`:''}`+
+      `${place?`<span class="wx-pl">${geo?'📍 ':''}${esc(place)}</span>`:''}`+
       `<span class="wx-meta">💧 ${d.humidity}% · 🌬️ ${d.wind} km/h</span>`;
-    chip.title=`${d.desc||'Tempo agora'}${d.city?(' em '+d.city):''} — umidade ${d.humidity}%, vento ${d.wind} km/h`;
+    chip.title=`${d.desc||'Tempo agora'}${place?(' em '+place):''} — umidade ${d.humidity}%, vento ${d.wind} km/h`;
     chip.classList.remove('hidden');
   }catch(e){ chip.classList.add('hidden'); }
+}
+function wxGeoInit(){
+  const btn=document.getElementById('wxGeo'); if(!btn) return;
+  if(!('geolocation' in navigator)) return; // navegador sem suporte: mantém automático
+  const sync=()=>{ const on=!!wxGeoSaved(); btn.classList.toggle('on',on); btn.textContent = on ? '📍 localização exata ✓ (voltar ao automático)' : '📍 usar minha localização exata'; };
+  btn.classList.remove('hidden'); sync();
+  btn.onclick=()=>{
+    if(wxGeoSaved()){ localStorage.removeItem('wxgeo'); sync(); loadWeather(); return; } // toggle: volta ao automático
+    const old=btn.textContent; btn.disabled=true; btn.textContent='📍 obtendo localização…';
+    navigator.geolocation.getCurrentPosition(pos=>{
+      try{ localStorage.setItem('wxgeo', JSON.stringify({ lat:+pos.coords.latitude.toFixed(4), lon:+pos.coords.longitude.toFixed(4) })); }catch(e){}
+      btn.disabled=false; sync(); loadWeather();
+    }, err=>{
+      btn.disabled=false; btn.textContent=old;
+      alert(err.code===1 ? 'Permissão de localização negada. Você pode liberar nas configurações do navegador e tentar de novo.' : 'Não consegui obter sua localização agora. Continuo mostrando o clima da sua região.');
+    }, { enableHighAccuracy:true, timeout:10000, maximumAge:600000 });
+  };
 }
 function renderInstaAdmin(){ const el=document.getElementById('instaList'); if(!el) return;
   const ig=BANNERS.filter(b=>b.slot==='instagram');
@@ -2099,7 +2124,7 @@ function introLoop(){
   }
   cloudResolved=true; try{ _cloudReadyR(); }catch(e){}
   // previsão local do ouvinte (geolocalização automática) — atualiza a cada 15 min
-  if(CLOUD){ loadWeather(); setInterval(loadWeather, 15*60*1000); }
+  if(CLOUD){ wxGeoInit(); loadWeather(); setInterval(loadWeather, 15*60*1000); }
   // ouvintes reais: cada aba manda um heartbeat e recebe quantos estão conectados agora
   const listenersEl=document.getElementById('listeners');
   let SID=''; try{ SID=sessionStorage.getItem('rsid')||''; if(!SID){ SID='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); sessionStorage.setItem('rsid',SID); } }catch(e){ SID='s'+Math.random().toString(36).slice(2,10); }

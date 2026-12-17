@@ -2,7 +2,7 @@
 
 > Documento vivo de contexto. Serve para **retomar o trabalho do zero** caso o chat feche
 > ou o PC desligue. Atualizar sempre que algo importante mudar.
-> Última atualização: **16/12/2026** — build atual **cloud-v31**.
+> Última atualização: **16/12/2026** — build atual **cloud-v32**.
 
 ---
 
@@ -163,6 +163,10 @@ subir o build marker → `wrangler deploy` → testar no navegador → `git push
   (Cloudflare geo) + Open-Meteo (temperatura/umidade/vento), endpoint `/api/weather`.
 - **v31** — Giro de Notícias por categoria: além de notícias, entram 💰 Economia (dólar), 🎲 Loteria
   e 📡 Brasil Antenado, com selo por card, mais recentes primeiro (até 12 no rodízio).
+- **v32** — Botão opcional "📍 usar minha localização exata" ao lado do chip de clima: pede permissão
+  do navegador (`navigator.geolocation`), salva lat/lon em `localStorage` (`wxgeo`) e passa para
+  `/api/weather?lat=&lon=` — mostra "📍 Minha localização". Clicar de novo volta ao automático (IP).
+  Sem permissão/suporte o clima segue pela região detectada no IP, como antes.
 
 ## 10. Ideias / pendências abertas
 - **Domínio próprio** — adiado até ter receita (hoje o endereço é o `.workers.dev`). Quando for a hora:
